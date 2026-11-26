@@ -1,0 +1,34 @@
+{
+  "disease_id": "alzheimers",
+  "display_name": "Alzheimer's disease",
+  "papers_dir": "/N/project/ontology_learning/L675/data/alzhe/PMC_CONVERTED/alzheimers/docling_json/canonical",
+  "input_format": "docling",
+  "document_manifest": "/N/project/ontology_learning/L675/data/alzhe/PMC_PDFS/alzheimers_by_input_year/organization_manifest.jsonl",
+  "glossary": "code/NER/Alzheimers.json",
+  "ontology_ttl": [
+    "med_rag/data/ontology/alzheimers.ttl"
+  ],
+  "taxonomy": "concept_taxonomy.json",
+  "relation_schema": "relation_schema.json",
+  "work_dir": "/N/project/ontology_learning/L675/data/alzhe/alzheimers_ner_experiment",
+  "base_uri": "https://ai-lab.iu.edu/spacy-graph/alzheimers/",
+  "reference": {
+    "pilot_documents": 20,
+    "paragraphs": 200,
+    "train_documents": 13,
+    "dev_documents": 3,
+    "test_documents": 3
+  },
+  "teacher_documents": 100,
+  "relation_teacher_model": "Qwen/Qwen2.5-32B-Instruct",
+  "drop_predicates": [
+    "decreases",
+    "increases",
+    "measures"
+  ],
+  "ner_threshold": 0.8,
+  "relation_threshold": 0.4,
+  "min_confidence": 0.8,
+  "synonyms": "linking_synonyms_v1.json",
+  "_note": "Reference config: the settings the Alzheimer's v0.1 release used. Copy it for a new disease with `new_disease_pipeline.py init`."
+}

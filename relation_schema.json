@@ -1,0 +1,133 @@
+{
+  "schema_version": "alzheimers-relations-v1",
+  "scope": "Relations stated within a single sentence between two annotated entity mentions.",
+  "excluded_argument_types": [
+    "ADMINISTRATIVE_LEGAL",
+    "CARE_SUPPORT",
+    "PERSON_ROLE_OR_ORGANIZATION",
+    "RESEARCH_CONCEPT"
+  ],
+  "certainty_values": {
+    "asserted": "Stated as a finding or established fact.",
+    "hedged": "Stated with uncertainty: may, might, could, suggests, likely, possibly, potential, appears to.",
+    "hypothesized": "Proposed, tested, or asked about but not established: we hypothesized, whether, to test if, remains unclear."
+  },
+  "polarity_values": {
+    "positive": "The relation is claimed to hold.",
+    "negative": "The relation is explicitly denied: no association, did not, failed to, was not, lack of effect."
+  },
+  "predicates": {
+    "causes": {
+      "definition": "Subject directly produces or is the cause of the object.",
+      "biolink": "biolink:causes",
+      "symmetric": false,
+      "subject_types": ["DISEASE_DISORDER", "GENE_PROTEIN_CHEMICAL", "BIOMARKER_PATHOLOGY", "RISK_FACTOR", "DRUG", "TREATMENT_INTERVENTION"],
+      "object_types": ["DISEASE_DISORDER", "SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL", "BIOMARKER_PATHOLOGY"],
+      "example": "Alzheimer disease is the most common cause of dementia. -> (Alzheimer disease, causes, dementia)"
+    },
+    "contributes_to": {
+      "definition": "Subject is one of several factors that promote or drive the object, without being its sole cause.",
+      "biolink": "biolink:contributes_to",
+      "symmetric": false,
+      "subject_types": ["DISEASE_DISORDER", "GENE_PROTEIN_CHEMICAL", "BIOMARKER_PATHOLOGY", "RISK_FACTOR", "DRUG", "TREATMENT_INTERVENTION", "ANATOMY_CELL"],
+      "object_types": ["DISEASE_DISORDER", "SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL", "BIOMARKER_PATHOLOGY"],
+      "example": "Tau aggregation contributes to neurodegeneration. -> (tau aggregation, contributes_to, neurodegeneration)"
+    },
+    "increases_risk_of": {
+      "definition": "Subject is associated with a higher likelihood of developing the object.",
+      "biolink": "biolink:associated_with_increased_likelihood_of",
+      "symmetric": false,
+      "subject_types": ["RISK_FACTOR", "GENE_PROTEIN_CHEMICAL", "DISEASE_DISORDER", "BIOMARKER_PATHOLOGY", "DRUG", "SIGN_SYMPTOM"],
+      "object_types": ["DISEASE_DISORDER", "SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL"],
+      "example": "APOE e4 carriers have a higher risk of Alzheimer's disease. -> (APOE e4, increases_risk_of, Alzheimer's disease)"
+    },
+    "decreases_risk_of": {
+      "definition": "Subject is associated with a lower likelihood of developing the object (protective).",
+      "biolink": "biolink:associated_with_decreased_likelihood_of",
+      "symmetric": false,
+      "subject_types": ["RISK_FACTOR", "GENE_PROTEIN_CHEMICAL", "DRUG", "TREATMENT_INTERVENTION"],
+      "object_types": ["DISEASE_DISORDER", "SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL"],
+      "example": "Physical activity lowers the risk of dementia. -> (physical activity, decreases_risk_of, dementia)"
+    },
+    "treats": {
+      "definition": "Subject is used, approved, or tested as a treatment for the object. Use certainty=hypothesized for trials whose outcome is not stated.",
+      "biolink": "biolink:treats",
+      "symmetric": false,
+      "subject_types": ["DRUG", "TREATMENT_INTERVENTION"],
+      "object_types": ["DISEASE_DISORDER", "SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL", "BIOMARKER_PATHOLOGY"],
+      "example": "Donepezil is approved for the treatment of Alzheimer's disease. -> (donepezil, treats, Alzheimer's disease)"
+    },
+    "has_phenotype": {
+      "definition": "Subject disease presents with or is characterized by the object symptom, behavior, or pathology.",
+      "biolink": "biolink:has_phenotype",
+      "symmetric": false,
+      "subject_types": ["DISEASE_DISORDER"],
+      "object_types": ["SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL", "BIOMARKER_PATHOLOGY"],
+      "example": "AD is characterized by progressive memory loss. -> (AD, has_phenotype, memory loss)"
+    },
+    "biomarker_for": {
+      "definition": "Subject's level, presence, or pattern indicates or tracks the object condition.",
+      "biolink": "biolink:biomarker_for",
+      "symmetric": false,
+      "subject_types": ["BIOMARKER_PATHOLOGY", "GENE_PROTEIN_CHEMICAL", "ANATOMY_CELL"],
+      "object_types": ["DISEASE_DISORDER", "SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL"],
+      "example": "Plasma p-tau217 is a biomarker of AD pathology. -> (p-tau217, biomarker_for, AD)"
+    },
+    "used_to_diagnose": {
+      "definition": "Subject test, scale, or imaging method is used to diagnose, detect, or stage the object condition.",
+      "biolink": "project:used_to_diagnose",
+      "symmetric": false,
+      "subject_types": ["DIAGNOSTIC_ASSESSMENT"],
+      "object_types": ["DISEASE_DISORDER", "SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL"],
+      "example": "The MMSE is widely used to screen for dementia. -> (MMSE, used_to_diagnose, dementia)"
+    },
+    "measures": {
+      "definition": "Subject test or imaging method measures, quantifies, or visualizes the object biomarker, molecule, or structure.",
+      "biolink": "project:measures",
+      "symmetric": false,
+      "subject_types": ["DIAGNOSTIC_ASSESSMENT"],
+      "object_types": ["BIOMARKER_PATHOLOGY", "GENE_PROTEIN_CHEMICAL", "ANATOMY_CELL", "COGNITIVE_BEHAVIORAL"],
+      "example": "Amyloid PET visualizes amyloid plaques. -> (amyloid PET, measures, amyloid plaques)"
+    },
+    "increases": {
+      "definition": "Subject raises the level, activity, expression, or production of the object.",
+      "biolink": "biolink:affects (object_direction_qualifier=increased)",
+      "symmetric": false,
+      "subject_types": ["GENE_PROTEIN_CHEMICAL", "DRUG", "TREATMENT_INTERVENTION", "DISEASE_DISORDER", "RISK_FACTOR", "BIOMARKER_PATHOLOGY", "ANATOMY_CELL"],
+      "object_types": ["GENE_PROTEIN_CHEMICAL", "BIOMARKER_PATHOLOGY", "ANATOMY_CELL"],
+      "example": "Microglial activation increases IL-1beta release. -> (microglial activation, increases, IL-1beta)"
+    },
+    "decreases": {
+      "definition": "Subject lowers the level, activity, expression, or production of the object, or inhibits it.",
+      "biolink": "biolink:affects (object_direction_qualifier=decreased)",
+      "symmetric": false,
+      "subject_types": ["GENE_PROTEIN_CHEMICAL", "DRUG", "TREATMENT_INTERVENTION", "DISEASE_DISORDER", "RISK_FACTOR", "BIOMARKER_PATHOLOGY", "ANATOMY_CELL"],
+      "object_types": ["GENE_PROTEIN_CHEMICAL", "BIOMARKER_PATHOLOGY", "ANATOMY_CELL"],
+      "example": "Lecanemab reduces amyloid plaques. -> (lecanemab, decreases, amyloid plaques)"
+    },
+    "interacts_with": {
+      "definition": "Subject and object physically bind or directly interact (molecular level).",
+      "biolink": "biolink:physically_interacts_with",
+      "symmetric": true,
+      "subject_types": ["GENE_PROTEIN_CHEMICAL", "DRUG"],
+      "object_types": ["GENE_PROTEIN_CHEMICAL", "DRUG"],
+      "example": "ApoE binds amyloid-beta. -> (ApoE, interacts_with, amyloid-beta)"
+    },
+    "located_in": {
+      "definition": "Subject molecule, pathology, or cell is found in or accumulates in the object anatomical structure or cell.",
+      "biolink": "biolink:located_in",
+      "symmetric": false,
+      "subject_types": ["GENE_PROTEIN_CHEMICAL", "BIOMARKER_PATHOLOGY", "ANATOMY_CELL"],
+      "object_types": ["ANATOMY_CELL"],
+      "example": "Neurofibrillary tangles accumulate in the entorhinal cortex. -> (neurofibrillary tangles, located_in, entorhinal cortex)"
+    },
+    "associated_with": {
+      "definition": "FALLBACK ONLY. The sentence states a correlation or association with no direction, causality, or risk wording that fits a more specific predicate.",
+      "biolink": "biolink:associated_with",
+      "symmetric": true,
+      "subject_types": ["DISEASE_DISORDER", "GENE_PROTEIN_CHEMICAL", "BIOMARKER_PATHOLOGY", "RISK_FACTOR", "DRUG", "TREATMENT_INTERVENTION", "SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL", "ANATOMY_CELL", "DIAGNOSTIC_ASSESSMENT"],
+      "object_types": ["DISEASE_DISORDER", "GENE_PROTEIN_CHEMICAL", "BIOMARKER_PATHOLOGY", "RISK_FACTOR", "DRUG", "TREATMENT_INTERVENTION", "SIGN_SYMPTOM", "COGNITIVE_BEHAVIORAL", "ANATOMY_CELL", "DIAGNOSTIC_ASSESSMENT"],
+      "example": "Hippocampal atrophy correlated with CSF tau levels. -> (hippocampal atrophy, associated_with, CSF tau)"
+    }
+  }
+}

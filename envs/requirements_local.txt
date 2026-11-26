@@ -1,0 +1,4 @@
+# Laptop / login node: stages 0-4, 7 (packets, comparison, adjudication) and the Oxigraph queries.
+# Python 3.11+.  After installing:  python -m spacy download en_core_web_sm
+spacy>=3.8
+pyoxigraph>=0.4

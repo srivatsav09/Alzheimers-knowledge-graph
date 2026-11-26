@@ -1,0 +1,285 @@
+{
+  "version": "relation-fewshot-v1",
+  "note": "Examples come from the TRAIN split only; never dev/test.",
+  "examples": [
+    {
+      "source": "train:PMC10984491:5eeb31072f80f383:S8",
+      "sentence_id": "S8",
+      "sentence": "However, when and in which regions AD-related atrophy as measured with structural MRI first becomes detectable has not been firmly established.",
+      "entities": [
+        {
+          "entity_id": "E19",
+          "broad_type": "BIOMARKER_PATHOLOGY",
+          "text": "AD-related atrophy",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E20",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "AD",
+          "nested_in": [
+            "E19"
+          ]
+        },
+        {
+          "entity_id": "E21",
+          "broad_type": "BIOMARKER_PATHOLOGY",
+          "text": "atrophy",
+          "nested_in": [
+            "E19"
+          ]
+        },
+        {
+          "entity_id": "E22",
+          "broad_type": "DIAGNOSTIC_ASSESSMENT",
+          "text": "structural MRI",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E23",
+          "broad_type": "DIAGNOSTIC_ASSESSMENT",
+          "text": "MRI",
+          "nested_in": [
+            "E22"
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "sentence_id": "S8",
+          "subject": "E22",
+          "predicate": "measures",
+          "object": "E19",
+          "polarity": "positive",
+          "certainty": "asserted"
+        }
+      ],
+      "explanation": "A test is said to measure a pathology: measures (test is the subject). AD and atrophy are nested inside E19, so they are not paired with it."
+    },
+    {
+      "source": "train:PMC10984491:c596363f91672b7e:S5",
+      "sentence_id": "S5",
+      "sentence": "The AD-GRS with only APOE haplotypes was associated with increased risk of atrophy with age in the nucleus accumbens.",
+      "entities": [
+        {
+          "entity_id": "E15",
+          "broad_type": "BIOMARKER_PATHOLOGY",
+          "text": "AD-GRS",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E16",
+          "broad_type": "GENE_PROTEIN_CHEMICAL",
+          "text": "APOE",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E17",
+          "broad_type": "BIOMARKER_PATHOLOGY",
+          "text": "atrophy",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E18",
+          "broad_type": "ANATOMY_CELL",
+          "text": "nucleus accumbens",
+          "nested_in": []
+        }
+      ],
+      "relations": [
+        {
+          "sentence_id": "S5",
+          "subject": "E15",
+          "predicate": "associated_with",
+          "object": "E17",
+          "polarity": "positive",
+          "certainty": "asserted"
+        },
+        {
+          "sentence_id": "S5",
+          "subject": "E17",
+          "predicate": "located_in",
+          "object": "E18",
+          "polarity": "positive",
+          "certainty": "asserted"
+        }
+      ],
+      "explanation": "'increased risk of atrophy': increases_risk_of only allows disease/symptom/cognitive objects, and atrophy is a pathology, so fall back to associated_with. The atrophy is in a brain region: located_in."
+    },
+    {
+      "source": "train:PMC11629453:6329f0fe0e8b4731:S9",
+      "sentence_id": "S9",
+      "sentence": "Moreover, in vitro analysis did not reveal a direct interaction between mutant or wild-­type LRRK2 and DAT, indicating that the damage of DAT activity is likely an indirect effect of mutant LRRK2 (Zhou et al., 2011).",
+      "entities": [
+        {
+          "entity_id": "E33",
+          "broad_type": "GENE_PROTEIN_CHEMICAL",
+          "text": "LRRK2",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E34",
+          "broad_type": "GENE_PROTEIN_CHEMICAL",
+          "text": "DAT",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E35",
+          "broad_type": "BIOMARKER_PATHOLOGY",
+          "text": "DAT activity",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E36",
+          "broad_type": "GENE_PROTEIN_CHEMICAL",
+          "text": "DAT",
+          "nested_in": [
+            "E35"
+          ]
+        },
+        {
+          "entity_id": "E37",
+          "broad_type": "GENE_PROTEIN_CHEMICAL",
+          "text": "LRRK2",
+          "nested_in": []
+        }
+      ],
+      "relations": [
+        {
+          "sentence_id": "S9",
+          "subject": "E33",
+          "predicate": "interacts_with",
+          "object": "E34",
+          "polarity": "negative",
+          "certainty": "asserted"
+        },
+        {
+          "sentence_id": "S9",
+          "subject": "E37",
+          "predicate": "decreases",
+          "object": "E35",
+          "polarity": "positive",
+          "certainty": "hedged"
+        }
+      ],
+      "explanation": "'did not reveal a direct interaction' is an explicit negative. 'likely an indirect effect' is hedged. 'damage of DAT activity' by LRRK2 means LRRK2 decreases DAT activity."
+    },
+    {
+      "source": "train:PMC10599501:76f6fabc0f110b87:S2",
+      "sentence_id": "S2",
+      "sentence": "We found that AD may be a potential risk factor for cognitive dysfunction, especially dementia of the Alzheimer type and all-cause dementia, in middle-aged and older adults.",
+      "entities": [
+        {
+          "entity_id": "E4",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "AD",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E5",
+          "broad_type": "SIGN_SYMPTOM",
+          "text": "cognitive dysfunction",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E6",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "dementia of the Alzheimer type",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E7",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "dementia",
+          "nested_in": [
+            "E6"
+          ]
+        },
+        {
+          "entity_id": "E8",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "dementia",
+          "nested_in": []
+        }
+      ],
+      "relations": [
+        {
+          "sentence_id": "S2",
+          "subject": "E4",
+          "predicate": "increases_risk_of",
+          "object": "E5",
+          "polarity": "positive",
+          "certainty": "hedged"
+        },
+        {
+          "sentence_id": "S2",
+          "subject": "E4",
+          "predicate": "increases_risk_of",
+          "object": "E6",
+          "polarity": "positive",
+          "certainty": "hedged"
+        },
+        {
+          "sentence_id": "S2",
+          "subject": "E4",
+          "predicate": "increases_risk_of",
+          "object": "E8",
+          "polarity": "positive",
+          "certainty": "hedged"
+        }
+      ],
+      "explanation": "'may be a potential risk factor' is hedged. Here AD is an abbreviation defined earlier in the paper; judge only from this sentence. Each outcome gets its own relation."
+    },
+    {
+      "source": "train:PMC10599501:2019d6f029812f83:S1",
+      "sentence_id": "S1",
+      "sentence": "Sensitivity analysis was conducted to evaluate the impact of excluding studies with a high risk of bias on the overall pooled HR for all-cause dementia, Alzheimer's disease-related dementia, and vascular dementia, respectively.",
+      "entities": [
+        {
+          "entity_id": "E1",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "all-cause dementia",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E2",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "dementia",
+          "nested_in": [
+            "E1"
+          ]
+        },
+        {
+          "entity_id": "E3",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "Alzheimer's disease-related dementia",
+          "nested_in": []
+        },
+        {
+          "entity_id": "E4",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "Alzheimer's disease",
+          "nested_in": [
+            "E3"
+          ]
+        },
+        {
+          "entity_id": "E5",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "dementia",
+          "nested_in": [
+            "E3"
+          ]
+        },
+        {
+          "entity_id": "E6",
+          "broad_type": "DISEASE_DISORDER",
+          "text": "vascular dementia",
+          "nested_in": []
+        }
+      ],
+      "relations": [],
+      "explanation": "A methods sentence that only lists outcomes analysed states no relation between them: return an empty list."
+    }
+  ]
+}

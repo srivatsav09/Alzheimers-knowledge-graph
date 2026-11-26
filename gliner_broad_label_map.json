@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "description": "Natural-language GLiNER labels for the shared Alzheimer broad NER taxonomy.",
+  "labels": {
+    "ADMINISTRATIVE_LEGAL": "administrative, legal, financial, or regulatory concept",
+    "ANATOMY_CELL": "anatomical structure or cell type",
+    "BIOMARKER_PATHOLOGY": "biomarker, pathological process, or pathological structure",
+    "CARE_SUPPORT": "care or support service, activity, plan, program, or facility",
+    "COGNITIVE_BEHAVIORAL": "cognitive, behavioral, language, or body function",
+    "DIAGNOSTIC_ASSESSMENT": "diagnostic test, clinical assessment, or quality measure",
+    "DISEASE_DISORDER": "disease, disorder, medical condition, disease type, or disease stage",
+    "DRUG": "drug, radiotracer, or drug class",
+    "GENE_PROTEIN_CHEMICAL": "gene, protein, neurotransmitter, or disease-relevant biological chemical",
+    "PERSON_ROLE_OR_ORGANIZATION": "person role, professional role, caregiver role, or organization",
+    "RESEARCH_CONCEPT": "research study or clinical trial concept",
+    "RISK_FACTOR": "disease risk or progression factor",
+    "SIGN_SYMPTOM": "sign, symptom, impairment, adverse effect, or clinical outcome",
+    "TREATMENT_INTERVENTION": "treatment, therapy, intervention, assistive device, or medical device"
+  }
+}

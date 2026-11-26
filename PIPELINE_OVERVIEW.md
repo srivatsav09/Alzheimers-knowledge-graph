@@ -1,0 +1,134 @@
+# Alzheimer's IE → Knowledge Graph: overview
+
+Srivatsav's part of the biomedical IE→KG project. PMC papers on Alzheimer's disease go in; a queryable
+knowledge graph comes out. Two fine-tuned PubMedBERT models do the extraction: one finds entities, the
+other finds relations.
+
+This file explains **what** was built and **why**. For exact commands, see `README.md` (NER stages)
+and the docstrings of each script. **To build the graph for another disease** (retraining included,
+Docling JSON or Markdown input), follow [NEW_DISEASE_GUIDE.md](NEW_DISEASE_GUIDE.md).
+
+```
+PMC papers (Docling JSON or Markdown)
+   │  extract_docling_teacher_corpus.py
+   ▼
+NER student  (PubMedBERT, 14 entity types)              ← trained on GLiNER-BioMed labels
+   │  run_pubmedbert_student.py
+   ▼
+Relation student  (PubMedBERT, PURE-style, 11 relations) ← trained on Qwen2.5-32B labels
+   │  predict_relations.py
+   ▼
+Entity linking (PubTator → MeSH / NCBI Gene) + RDF       relations_to_ttl.py
+   ▼
+Oxigraph store (SPARQL) + interactive HTML view          load_kg_oxigraph.py, query_kg.py, visualize_kg.py
+```
+On Quartz, `build_kg_release_quartz.slurm` runs everything up to the TTL in one job.
+
+---
+
+## 1. Reference labels
+
+- **What:** 200 paragraphs, split **by paper** into 130 train / 38 dev / 32 test. GPT and Claude each
+  annotated every paragraph using our guidelines, and disagreements were settled with documented rules.
+  The 160 dev relations were labeled the same way (Claude + GPT, with Gemini to break ties).
+- **Why:** none of us are domain experts, and a single LLM is unreliable. Two independent reviewers
+  plus written rules gives the most trustworthy reference we can make.
+  We call it **adjudicated silver**, not gold.
+- **Why split by paper:** paragraphs from the same paper share wording. A paragraph-level split would
+  inflate the scores.
+
+## 2. Entities (NER)
+
+| Decision | Why |
+|---|---|
+| 14 **broad** types (disease, gene/protein/chemical, drug, biomarker/pathology, anatomy, …) | Many fine-grained glossary labels occur only once. Broad types give enough examples per class; the fine labels are kept in the concept registry. |
+| **Teacher:** GLiNER-BioMed, fine-tuned on the 130 train paragraphs | A strong biomedical NER model that can label thousands of paragraphs automatically. |
+| **Student:** PubMedBERT, label-conditioned span model | We need **our own** fine-tuned model. It is small and fast enough to process the corpus (230k paragraphs), it is pretrained on biomedical text, and it allows nested spans. |
+| Teacher scores → labels: ≥ 0.8 positive, 0.5–0.8 **ignored**, < 0.5 negative | Uncertain spans are not taught as "not an entity", so the student is not punished for spans that may be correct. |
+| Decision threshold **0.8**, chosen on dev | It gave the best dev F1. The test set was used only once. |
+
+**Result:** test F1 **74.1** (dev 73.9). Strong on anatomy, genes and diseases; weak on signs/symptoms
+(often labeled as diseases) and on treatments.
+
+## 3. Relations
+
+| Decision | Why |
+|---|---|
+| 11 predicates with type constraints (`relation_schema.json`), e.g. treats: drug → disease | A small, KG-friendly schema. Type rules block nonsense pairs. |
+| **Teacher:** Qwen2.5-32B, run locally with vLLM | No API key or cost, and the data stays on Quartz. 32B beat 14B on dev. |
+| Prompt v2: 5 few-shot examples + allowed predicates for each type pair | Raised dev recall from 0.27 to 0.34. |
+| **Filter:** drop `measures`, `increases`, `decreases` (treated as "unsure", not as negatives) | Qwen was mostly wrong on these. Filtering raised teacher precision from 0.44 to 0.64. |
+| **Student:** PURE-style (Zhong & Chen 2021) with typed markers (Zhou & Chen 2022) | Mark the two entities in the sentence, encode with PubMedBERT, and classify the pair. This is a simple, strong, standard pipeline method. |
+| **Separate** encoder from the NER model | Dev F1 was 0.38 with a separate encoder vs 0.27 with the frozen NER encoder, in line with PURE's finding. |
+| Hard labels (Qwen's answers, not its probabilities) | Qwen outputs text, not per-predicate probabilities. |
+
+**Result:** dev P 0.47 / R 0.32 with reference entities. At inference the student runs on the NER
+student's predicted entities, as in PURE.
+
+## 4. Knowledge graph (v0, PMC input-year 2021)
+
+| Decision | Why |
+|---|---|
+| Exclude the papers used for training | So the graph isn't built on papers the models were trained on. |
+| Keep every statement with its **evidence sentence**, paper and confidence (reified `rdf:Statement`) | Every fact can be traced back and checked. |
+| **Aggregate** identical facts across papers; plain edges only for facts in **≥ 2 papers** | A fact repeated in several papers is more reliable, and the graph stays readable (40k edges instead of 500k). |
+| **Entity linking with PubTator3** (that paper's annotations first, then the whole corpus) | Merges "AD", "Alzheimer's disease" and "alzheimer 's disease" into one MeSH concept. The same paper is tried first because abbreviations depend on context. Genes are merged by symbol across species. |
+| Spelling-insensitive matching (case, apostrophes, possessive 's, hyphens) | Cheap; merges trivial variants of names that aren't linked to an ID. |
+| **Oxigraph** store | Loads 51M triples in about 10 minutes, runs SPARQL, and stores the graph on disk (rdflib would need too much RAM). |
+
+**Size:** 4,785 papers · 3.3M mentions · 777k statements · 511k facts · 40k edges · 51M triples.
+37% of mentions are linked to MeSH or NCBI Gene (diseases 91%, genes/chemicals 53%).
+
+---
+
+## 5. v0 diagnosis: what is actually wrong
+
+Measured with `audit_v0_dev.py` (dev, end to end), `audit_kg_v0.py` (whole graph) and an independent
+LLM judge (Claude Sonnet) on 200 randomly sampled statements.
+
+**Overall:** about **57%** of KG statements are correct (±7). With **reference** entities the relation
+student reaches P 0.47; end to end on dev it reaches only P 0.27 / R 0.27, because NER errors add up
+with relation errors.
+
+| # | Problem | Evidence |
+|---|---|---|
+| 1 | **Over-specific or unsupported relations**, the main problem | 61 of 91 judged errors. causes 33%, used_to_diagnose 38%, interacts_with 39%, has_phenotype 42%, located_in 47% correct (located_in is 21% of the KG). associated_with is under-predicted. |
+| 2 | Relation threshold too low | Correct: 77% at score ≥ 0.9, 69% at 0.8–0.9, about 40% below 0.8. |
+| 3 | Wrong PubTator links on pathology terms | Hub nodes such as "Alzheimer's disease without neurofibrillary tangles" and "Psychological Distress". |
+| 4 | Frequent names still unlinked | aβ (42k mentions), MRI/MMSE and anatomy are 0% linked. |
+| 5 | Methods sentences produce relations | About 6% of judged statements. |
+| 6 | NER errors | Symptoms labeled as diseases (SIGN_SYMPTOM recall 0.13); mouse models (5xFAD) as diseases; truncated spans. Entities in the 0.8–0.9 band are only 43% correct on dev. |
+| 7 | Certainty not recorded | 14% of statements are hedged or hypothesized. They are mostly correct, but stored as plain facts. |
+| 8 | Small logical issues | 1.8k self-loops, 469 "causes + treats" pairs. |
+| – | *Not real problems:* citation/front-matter paragraphs, negation | Statements flagged as citation-like were as accurate as others; only 1% are negated. |
+
+**On the idea of sending low-scoring entities (0.5–0.8) to an LLM:** that band is only about 20%
+correct on dev, so rescuing entities from it gains little. Verifying the **0.8–0.9** band, which is
+accepted today but 57% wrong, is the more useful version of the idea.
+
+## 6. v1 plan (in order)
+
+1. **Quick fixes, no retraining:**
+   - raise the relation threshold to about 0.8;
+   - block disease IDs for pathology mentions;
+   - add synonyms for the top unlinked names;
+   - drop self-loops.
+2. **Better relation labels:** re-label training data with a stronger teacher, or by two-model agreement,
+   prefer `associated_with` when unsure, then retrain the student. This targets problem 1.
+3. **LLM verification** of NER mentions in the 0.8–0.9 band and of borderline relations.
+4. **Certainty** (asserted / hedged / hypothesized) as an attribute of each statement.
+5. **SapBERT linking** for the types PubTator does not cover (anatomy, diagnostics, cognition).
+6. **External, expert-based evaluation:** NER on BC5CDR / NCBI-disease, relations on BioRED, and
+   KG facts checked against CTD. These give numbers that don't depend on our LLM-made references.
+7. Re-run the same audit and the same 200-statement judging to measure the improvement.
+
+## 7. Where things are
+
+| What | Where |
+|---|---|
+| Code | `code/NER/concept_pipeline/` |
+| Quartz working directory | `/N/project/ontology_learning/L675/data/alzhe/alzheimers_ner_experiment/` |
+| Models | `models/alzheimers_pubmedbert_student_v1/model-last` (NER, threshold 0.8), `models/alzheimers_relation_student_v1_finetuned/model-best` (relations, threshold 0.4) |
+| KG release v0 | `kg_release/v0_year2021/` (TTL, facts.csv, oxigraph_store, README.md) |
+| Audit outputs | `audit/` (`v0_dev.md`, `v0_kg.md`, `v0_kg.sample_to_judge.csv`, `judgments.csv`) |
+| Guidelines | `PARAGRAPH_ANNOTATION_GUIDELINES_V2.md`, `RELATION_ANNOTATION_GUIDELINES_V1.md` |

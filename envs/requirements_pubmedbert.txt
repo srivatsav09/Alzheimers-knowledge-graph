@@ -1,0 +1,7 @@
+# Quartz env for the PubMedBERT students, KG build, Oxigraph (stages 6, 9, 10). Default: /N/slate/$USER/envs/alz-spacy-scibert
+#   pip install torch --index-url https://download.pytorch.org/whl/cu126
+#   then: python -m spacy download en_core_web_sm
+transformers>=4.40
+spacy>=3.8
+numpy
+pyoxigraph>=0.4

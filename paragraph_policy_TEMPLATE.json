@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "policy_name": "<disease>_batch_NNN_adjudication",
+  "scope": "Context adjudication for one review batch. Start with empty rules and overrides, run apply_paragraph_policy_adjudication.py, then add a rule for each recurring disagreement and an override for each one-off, until 0 conflicts remain.",
+  "_how_to": [
+    "A rule applies to every disputed mention whose text matches one of its surfaces (case-insensitive) in this batch.",
+    "decision 'accept' needs broad_type (one of the 14 in concept_taxonomy.json) and fine_type; 'reject' needs only a rationale.",
+    "An override fixes one mention: paragraph_id + start_char + end_char from entity_comparison.csv.",
+    "Every rule and override needs a rationale. Follow PARAGRAPH_ANNOTATION_GUIDELINES_V2.md.",
+    "Example rule (accept): {\"rule_id\": \"R01_DISEASE_TYPE\", \"surfaces\": [\"dementias\"], \"decision\": \"accept\", \"broad_type\": \"DISEASE_DISORDER\", \"fine_type\": \"DISEASE_TYPE\", \"rationale\": \"Umbrella term for a class of diseases.\"}",
+    "Example rule (reject): {\"rule_id\": \"R02_GENERIC\", \"surfaces\": [\"diagnosis\", \"mild\"], \"decision\": \"reject\", \"rationale\": \"Generic words or incomplete adjectives, not entities.\"}",
+    "Example override: {\"paragraph_id\": \"a61cfd0232f41bff\", \"start_char\": 231, \"end_char\": 234, \"decision\": \"accept\", \"rule_id\": \"O01_SCALE\", \"broad_type\": \"DIAGNOSTIC_ASSESSMENT\", \"fine_type\": \"CLINICAL_ASSESSMENT\", \"concept_id\": \"UNRESOLVED\", \"rationale\": \"Names the assessment scale here.\"}"
+  ],
+  "rules": [],
+  "overrides": []
+}

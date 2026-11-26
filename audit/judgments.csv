@@ -1,0 +1,201 @@
+row_id,entities_ok,relation_supported,certainty,judge_correct,error_type,note
+1,1,0,hedged,0,wrong_predicate,Potential interconnection only; no physical binding stated
+2,1,1,asserted,1,,
+3,1,1,asserted,1,,
+4,1,1,hypothesized,1,,
+5,1,0,asserted,0,not_stated,Sentence reports rTMS improvement; no phenotype link to depression
+6,1,1,asserted,1,,
+7,1,0,hedged,0,not_stated,No statement that ISF dynamics contributes to fluidopathy
+8,1,1,asserted,1,,
+9,1,0,asserted,0,wrong_predicate,States role in memory in regions; not location of methylation
+10,1,1,asserted,1,,
+11,1,1,asserted,1,,
+12,1,1,asserted,1,,
+13,1,1,hedged,1,,
+14,1,0,hedged,0,wrong_predicate,Spikes as timers of APs; not promoting or driving them
+15,0,0,hypothesized,0,bad_entity,Claim concerns Aβ42:Aβ40 ratio; not Aβ40 alone
+16,1,1,asserted,1,,
+17,1,0,asserted,0,not_stated,Higher risk is for viral complications; not DS raising CHD risk
+18,1,0,asserted,0,wrong_predicate,Sentence says RAPGEF2 mediates; causes is too specific
+19,1,1,asserted,1,,
+20,1,1,asserted,1,,
+21,1,1,asserted,1,,
+22,0,1,asserted,0,bad_entity,Subject toxin is generic; unnamed
+23,1,1,asserted,1,,
+24,1,1,asserted,1,,
+25,1,1,asserted,1,,
+26,1,0,asserted,0,other,Cells reported resistant to hypoxia-induced death; no causal finding
+27,1,0,asserted,0,not_stated,Interaction stated is Smad2/3 with Smad4; not BMP4
+28,1,0,asserted,0,not_stated,Compounds tested against both enzymes; no AChE-BChE association stated
+29,1,1,asserted,1,,
+30,1,0,asserted,0,wrong_predicate,States role in brain inflammation; no localization statement
+31,1,0,hedged,0,wrong_predicate,Indirect via BBB permeability; not a direct cause
+32,1,1,asserted,1,,
+33,0,1,asserted,0,bad_entity,Subject truncated; should be sleep disturbances or insomnia
+34,1,0,asserted,0,not_stated,Only describes data analyzed; no diagnostic use stated
+35,0,0,asserted,0,not_a_finding,Reference list citation; object is a fragment
+36,1,1,asserted,1,,
+37,1,1,asserted,1,,
+38,1,1,asserted,1,,
+39,1,1,asserted,1,,
+40,1,0,asserted,0,wrong_predicate,Gives temporal order of tauopathy; not location of MTL tauopathy
+41,1,1,asserted,1,,
+42,1,1,hedged,1,,
+43,1,0,asserted,0,not_stated,EVs have effects on brain cells; no localization stated
+44,1,1,hedged,1,,
+45,0,1,asserted,0,bad_entity,Object truncated; gait impairment is the feature
+46,1,1,asserted,1,,
+47,0,1,asserted,0,bad_entity,Object truncated; should be decline in cognitive function
+48,1,0,asserted,0,wrong_predicate,Object is a measured domain; not a condition diagnosed
+49,0,1,asserted,0,bad_entity,Generic circular subject; AChE inhibitors is the actual treatment
+50,1,1,asserted,1,,
+51,1,0,asserted,0,not_stated,Activities hosted by neurites are linked to oxidative stress; not neurites
+52,1,1,asserted,1,,
+53,1,0,asserted,0,not_stated,Reports higher dementia and AD rates; no dementia-to-AD risk
+54,1,1,asserted,1,,
+55,1,0,asserted,0,wrong_predicate,STZ induces AD models with memory effects; causes too specific
+56,1,1,asserted,1,,
+57,0,0,asserted,0,not_a_finding,Methods boilerplate; generic subject
+58,1,1,asserted,1,,
+59,1,1,asserted,1,,
+60,1,1,asserted,1,,
+61,1,1,asserted,1,,
+62,1,0,asserted,0,wrong_predicate,Connection with hippocampus predicts memory; hippocampus alone not stated
+63,1,1,asserted,1,,
+64,1,1,asserted,1,,
+65,1,0,asserted,0,not_stated,Patient counts only; no association stated
+66,1,1,asserted,1,,
+67,1,0,asserted,0,not_a_finding,Research-methods remark; circular entities
+68,1,0,asserted,0,wrong_predicate,Brain is vulnerable to redox imbalance; not a contributor
+69,0,1,asserted,0,bad_entity,Object truncated; should be cognition dysfunction
+70,1,0,asserted,0,wrong_predicate,Only linked to aging; contributes_to too specific
+71,1,1,hedged,1,,
+72,1,0,asserted,0,not_stated,Compares enrichment across diseases; no association stated
+73,1,1,asserted,1,,
+74,1,0,asserted,0,not_stated,Neuron located in newborn neurons is nonsensical
+75,1,0,asserted,0,not_stated,Concerns imaging mimics; CMBs not located in veins
+76,1,0,asserted,0,wrong_predicate,Progenitors differentiate into neuroblasts; no location
+77,1,1,asserted,1,,
+78,1,1,asserted,1,,
+79,1,1,asserted,1,,
+80,0,0,asserted,0,bad_entity,Object is a fragment; plaques only rarely associated with dense core plaques
+81,1,0,asserted,0,wrong_predicate,Important mediators supports contributes_to; not causes
+82,1,1,asserted,1,,
+83,0,0,asserted,0,bad_entity,Nonsensical subject; cargos discharged into cytoplasm
+84,1,0,asserted,0,wrong_predicate,Object is a physiological process; not a condition treated
+85,1,1,asserted,1,,
+86,1,1,asserted,1,,
+87,1,0,asserted,0,not_stated,Gene located between markers; no interaction
+88,1,0,asserted,0,not_stated,scFv8D3CL binds TfR; mAb1729 binds TREM2
+89,1,0,asserted,0,not_stated,Rhodopsin only a probe; retina-RPE localization not stated
+90,1,0,asserted,0,wrong_predicate,Object is a test measure; not a condition
+91,1,0,asserted,0,not_a_finding,Methods description of image analysis
+92,1,1,asserted,1,,
+93,1,0,asserted,0,not_stated,Describes cohort assessment; no diagnostic use stated
+94,1,1,asserted,1,,
+95,1,1,asserted,1,,
+96,1,1,asserted,1,,
+97,1,0,asserted,0,wrong_predicate,Cells reach CSF through epithelium; location not stated
+98,1,1,negated,0,negated,APOE e4 not associated with CMH change
+99,1,0,asserted,0,not_a_finding,Study-specific case definition in methods
+100,1,1,asserted,1,,
+101,1,1,asserted,1,,
+102,1,0,asserted,0,wrong_predicate,Regulation of transcription factors; no physical binding
+103,1,1,asserted,1,,
+104,1,0,asserted,0,not_a_finding,Methods: ePVS assessment
+105,1,0,asserted,0,not_a_finding,Methods description of correlation analysis
+106,1,1,asserted,1,,
+107,1,1,asserted,1,,
+108,1,1,asserted,1,,
+109,1,1,asserted,1,,
+110,1,1,asserted,1,,
+111,1,1,asserted,1,,
+112,1,0,asserted,0,wrong_predicate,Functional role in system; no location statement
+113,1,1,asserted,1,,
+114,1,0,asserted,0,not_stated,Model contributed to APP metabolism; not APP metabolism to AD
+115,1,0,hedged,0,wrong_predicate,Prevention strategies; not stated as treatment of AD
+116,1,0,hypothesized,0,wrong_predicate,Direction unknown; contributes_to too specific
+117,1,0,asserted,0,not_stated,No link from Aβ deposition to awareness stated
+118,1,1,hypothesized,1,,
+119,1,0,asserted,0,not_stated,Quinidine inhibits CYP2D6; no dextromethorphan interaction stated
+120,1,1,asserted,1,,
+121,1,1,hedged,1,,
+122,1,1,negated,0,negated,IFNb-1 did not inhibit disease progression
+123,1,1,hedged,1,,
+124,1,1,hypothesized,1,,
+125,1,0,asserted,0,wrong_predicate,LP linked to adverse events; not used to diagnose them
+126,1,1,asserted,1,,
+127,1,1,asserted,1,,
+128,1,1,asserted,1,,
+129,1,0,asserted,0,not_stated,Behavioral assessment in methods; no diagnostic use stated
+130,1,1,asserted,1,,
+131,1,1,hypothesized,1,,
+132,0,0,asserted,0,bad_entity,Subject is a study consortium; not a disease
+133,1,1,hedged,1,,
+134,1,1,asserted,1,,
+135,1,0,asserted,0,wrong_predicate,Proposed as trial outcome measure; not for diagnosis
+136,1,0,hedged,0,not_stated,Aβ and tau affect beta cells; their contribution not stated
+137,1,1,asserted,1,,
+138,1,1,asserted,1,,
+139,1,0,asserted,0,not_a_finding,Methods: counting neurons
+140,1,1,asserted,1,,
+141,1,0,asserted,0,wrong_predicate,Object is a cognitive function; not a condition
+142,1,0,asserted,0,not_stated,Associations with FDG in cingulate; p-tau181 location not stated
+143,1,1,hedged,1,,
+144,1,0,asserted,0,wrong_predicate,U18666A lowered cholesterol in a model; not a treatment
+145,1,1,asserted,1,,
+146,1,1,asserted,1,,
+147,1,0,asserted,0,not_stated,CDR scores describe severity; no diagnostic use stated
+148,1,1,asserted,1,,
+149,1,0,asserted,0,not_a_finding,Methods: grading brain regions
+150,1,1,asserted,1,,
+151,1,1,asserted,1,,
+152,1,1,asserted,1,,
+153,1,1,asserted,1,,
+154,1,1,asserted,1,,
+155,1,1,hedged,1,,
+156,1,1,hedged,1,,
+157,1,0,asserted,0,not_stated,No SCD-to-cognitive-decline risk stated
+158,0,0,asserted,0,bad_entity,Subject is an unclear fragment; no direct binding stated
+159,0,0,asserted,0,bad_entity,Gene-set labels; no relation between them
+160,1,0,asserted,0,not_stated,WMS-DR detected treatment effect; not MCI diagnosis
+161,1,0,asserted,0,wrong_predicate,Synapse formation on interneurons; location not stated
+162,1,1,asserted,1,,
+163,1,1,asserted,1,,
+164,1,0,asserted,0,not_a_finding,Study inclusion criteria; methods
+165,1,0,hedged,0,not_stated,Limitation remark; no contribution stated
+166,1,1,asserted,1,,
+167,1,1,asserted,1,,
+168,1,1,asserted,1,,
+169,1,0,asserted,0,wrong_predicate,Both in TLR cascade; no binding stated
+170,1,1,asserted,1,,
+171,1,0,asserted,0,not_stated,Group comparison; no diagnostic use stated
+172,1,1,asserted,1,,
+173,1,1,asserted,1,,
+174,1,0,asserted,0,wrong_direction,POP is located in CNS; CNS not located in hypothalamus
+175,1,0,hedged,0,wrong_predicate,May participate; contributes_to fits; causes too strong
+176,1,1,asserted,1,,
+177,1,1,asserted,1,,
+178,1,0,asserted,0,not_stated,About hearing loss mechanisms; no contribution stated
+179,1,0,asserted,0,not_stated,Pathologies occur where cells found; not located in microglia
+180,1,1,asserted,1,,
+181,1,1,asserted,1,,
+182,1,0,hedged,0,other,Conflicting findings reported; no consistent risk statement
+183,1,1,asserted,1,,
+184,1,1,asserted,1,,
+185,1,1,asserted,1,,
+186,1,0,asserted,0,wrong_predicate,BFCN projections innervate cortex; location not stated
+187,1,1,hypothesized,1,,
+188,1,1,asserted,1,,
+189,1,1,asserted,1,,
+190,0,0,asserted,0,bad_entity,Subject and object identical; partners are Grp75 and VDAC1
+191,1,0,asserted,0,wrong_predicate,Lithium rescued tau phosphorylation; opposite effect
+192,1,1,hedged,1,,
+193,1,1,asserted,1,,
+194,1,0,asserted,0,not_a_finding,Assay methods description
+195,1,0,asserted,0,other,Circular statement; no new relation
+196,1,1,asserted,1,,
+197,1,1,asserted,1,,
+198,1,1,asserted,1,,
+199,1,1,asserted,1,,
+200,1,0,hedged,0,not_stated,Only interest in telomerase role; no relation stated

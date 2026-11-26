@@ -1,0 +1,12 @@
+# Local-only material: archive, model weights, graph builds, run logs
+_archive/
+models/
+kg_release/
+experiments/
+teacher_student/
+*.out
+*.err
+*.pptx
+# Review packets and teacher outputs can be regenerated; keep only the final reference relations
+generated/relation_review_v1/*
+!generated/relation_review_v1/final/

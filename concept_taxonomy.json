@@ -1,0 +1,159 @@
+{
+  "schema_version": "1.0",
+  "description": "Broad Alzheimer NER types mapped from the fine-grained labels in code/NER/Alzheimers.json. Fine labels remain available for ontology linking and downstream graph construction.",
+  "ontology_type_mappings": {
+    "Biomarker": {"broad_type": "BIOMARKER_PATHOLOGY", "fine_type": "BIOMARKER"},
+    "BrainRegion": {"broad_type": "ANATOMY_CELL", "fine_type": "ANATOMICAL_STRUCTURE"},
+    "DiagnosticTest": {"broad_type": "DIAGNOSTIC_ASSESSMENT", "fine_type": "DIAGNOSTIC_TEST"},
+    "Disease": {"broad_type": "DISEASE_DISORDER", "fine_type": "DISEASE"},
+    "Drug": {"broad_type": "DRUG", "fine_type": "DRUG"},
+    "DrugClass": {"broad_type": "DRUG", "fine_type": "DRUG_CLASS"},
+    "Gene": {"broad_type": "GENE_PROTEIN_CHEMICAL", "fine_type": "GENE"},
+    "MedicalEntity": {"broad_type": "BIOMARKER_PATHOLOGY", "fine_type": "PATHOLOGICAL_STRUCTURE"},
+    "Neurotransmitter": {"broad_type": "GENE_PROTEIN_CHEMICAL", "fine_type": "NEUROTRANSMITTER"},
+    "Pathway": {"broad_type": "BIOMARKER_PATHOLOGY", "fine_type": "PATHOLOGICAL_PROCESS"},
+    "Protein": {"broad_type": "GENE_PROTEIN_CHEMICAL", "fine_type": "PROTEIN"},
+    "RiskFactor": {"broad_type": "RISK_FACTOR", "fine_type": "RISK_FACTOR"},
+    "Symptom": {"broad_type": "SIGN_SYMPTOM", "fine_type": "SYMPTOM"}
+  },
+  "broad_types": {
+    "DISEASE_DISORDER": {
+      "description": "Diseases, disorders, medical conditions, disease types, and stages.",
+      "fine_labels": [
+        "DISEASE",
+        "DISEASE_STAGE",
+        "DISEASE_TYPE",
+        "DISORDER",
+        "MEDICAL_CONDITION",
+        "MENTAL_DISORDER"
+      ]
+    },
+    "SIGN_SYMPTOM": {
+      "description": "Symptoms, impairments, adverse effects, clinical outcomes, and functional changes.",
+      "fine_labels": [
+        "ADVERSE_EFFECT",
+        "CLINICAL_OUTCOME",
+        "DISEASE_EVENT",
+        "FUNCTIONAL_STATUS",
+        "IMPAIRMENT",
+        "SYMPTOM"
+      ]
+    },
+    "COGNITIVE_BEHAVIORAL": {
+      "description": "Cognition, behavior, language, behavioral triggers, and body functions.",
+      "fine_labels": [
+        "BEHAVIOR",
+        "BEHAVIORAL_TRIGGER",
+        "BODY_FUNCTION",
+        "COGNITIVE_FUNCTION",
+        "LANGUAGE_DISORDER"
+      ]
+    },
+    "ANATOMY_CELL": {
+      "description": "Anatomical structures and cell types.",
+      "fine_labels": [
+        "ANATOMICAL_STRUCTURE",
+        "CELL_TYPE"
+      ]
+    },
+    "GENE_PROTEIN_CHEMICAL": {
+      "description": "Genes, proteins, neurotransmitters, and other disease-relevant biological chemicals.",
+      "fine_labels": [
+        "GENE",
+        "NEUROTRANSMITTER",
+        "PROTEIN"
+      ]
+    },
+    "BIOMARKER_PATHOLOGY": {
+      "description": "Biomarkers, pathological processes, and pathological structures.",
+      "fine_labels": [
+        "BIOMARKER",
+        "PATHOLOGICAL_PROCESS",
+        "PATHOLOGICAL_STRUCTURE"
+      ]
+    },
+    "DRUG": {
+      "description": "Named drugs, radiotracers used as compounds, and drug classes.",
+      "fine_labels": [
+        "DRUG",
+        "DRUG_CLASS"
+      ]
+    },
+    "TREATMENT_INTERVENTION": {
+      "description": "Therapies, safety interventions, assistive devices, and medical devices.",
+      "fine_labels": [
+        "ASSISTIVE_DEVICE",
+        "MEDICAL_DEVICE",
+        "SAFETY_INTERVENTION",
+        "THERAPY"
+      ]
+    },
+    "DIAGNOSTIC_ASSESSMENT": {
+      "description": "Diagnostic tests, clinical or regulatory assessments, and quality measures.",
+      "fine_labels": [
+        "CLINICAL_ASSESSMENT",
+        "DIAGNOSTIC_TEST",
+        "QUALITY_MEASURE",
+        "REGULATORY_ASSESSMENT"
+      ]
+    },
+    "RISK_FACTOR": {
+      "description": "Factors associated with disease risk or progression.",
+      "fine_labels": [
+        "RISK_FACTOR"
+      ]
+    },
+    "CARE_SUPPORT": {
+      "description": "Care delivery, support services, facilities, plans, transitions, activities, and programs.",
+      "fine_labels": [
+        "CAREGIVER_SUPPORT",
+        "CARE_FACILITY",
+        "CARE_PLAN",
+        "CARE_SERVICE",
+        "CARE_TRANSITION",
+        "DAILY_LIVING_ACTIVITY",
+        "GENETIC_SERVICE",
+        "HEALTH_INSURANCE_PROGRAM",
+        "SAFETY_PROGRAM",
+        "SUPPORT_SERVICE"
+      ]
+    },
+    "PERSON_ROLE_OR_ORGANIZATION": {
+      "description": "People, professional and caregiving roles, staff, representatives, and organizations.",
+      "fine_labels": [
+        "ADMINISTRATIVE_ROLE",
+        "CAREGIVER_ROLE",
+        "CARE_RECIPIENT",
+        "CARE_REPRESENTATIVE",
+        "CARE_STAFF",
+        "FINANCIAL_PROFESSIONAL",
+        "HEALTHCARE_PROFESSIONAL",
+        "LEGAL_PROFESSIONAL",
+        "LEGAL_REPRESENTATIVE",
+        "ORGANIZATION",
+        "PATIENT_ADVOCATE",
+        "SPIRITUAL_CARE_PROFESSIONAL"
+      ]
+    },
+    "ADMINISTRATIVE_LEGAL": {
+      "description": "Legal, financial, administrative, regulatory, ethical, and record-related concepts.",
+      "fine_labels": [
+        "CERTIFICATION_STATUS",
+        "ETHICAL_PRINCIPLE",
+        "FINANCIAL_CONCEPT",
+        "HEALTH_RECORD",
+        "LEGAL_DOCUMENT",
+        "LEGAL_STATUS",
+        "MEDICAL_ORDER",
+        "REGULATORY_FINDING",
+        "STAFFING_METRIC"
+      ]
+    },
+    "RESEARCH_CONCEPT": {
+      "description": "Research studies and trial-related concepts.",
+      "fine_labels": [
+        "RESEARCH_STUDY"
+      ]
+    }
+  }
+}

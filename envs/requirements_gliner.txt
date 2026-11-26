@@ -1,0 +1,5 @@
+# Quartz env for the GLiNER-BioMed teacher (stages 5-6). Default path: /N/slate/$USER/envs/pmc-docling-cu126
+# Install torch first with the CUDA 12.6 wheel, then the rest:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu126
+gliner[training]>=0.2.29   # 0.2.29 fixes training on paragraphs with no entities
+spacy>=3.8

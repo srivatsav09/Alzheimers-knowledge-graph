@@ -1,0 +1,197 @@
+# Building the knowledge graph for a new disease
+
+This guide retrains the Alzheimer's pipeline for another disease and builds its knowledge graph.
+It is written for team members **and for the coding agent (Claude Code, Codex, …) they work
+with**: every step is a command, and every decision has a rule.
+
+Read [PIPELINE_OVERVIEW.md](PIPELINE_OVERVIEW.md) first if you want to know *why* the pipeline
+looks like this.
+
+## What stays the same and what changes
+
+| Shared by every disease (do not change) | Made per disease |
+|---|---|
+| 14 entity types: [concept_taxonomy.json](concept_taxonomy.json) | Papers (Docling JSON **or** Markdown) |
+| 11 relations + type rules: [relation_schema.json](relation_schema.json) | Glossary → concept registry |
+| Annotation guidelines and review prompts | 200 reference paragraphs (GPT + Claude) |
+| Model architectures and training scripts | Trained NER and relation models |
+| Graph vocabulary (`ado:`), so graphs can be merged | Graph IRIs (`base_uri`), e.g. `…/spacy-graph/parkinsons/` |
+
+Keeping the types and relations fixed means every disease graph uses the same vocabulary.
+If a glossary has a new fine label (e.g. `MOTOR_SYMPTOM`), add it under an existing broad type
+in `concept_taxonomy.json`. Do not add broad types.
+
+## What each person needs (checklist)
+
+Get everything in this list ready before stage 0. Most failed runs come from a missing item here.
+
+### 1. Accounts and access
+
+- [ ] **Quartz (IU) account** in the project allocation. The job scripts use `#SBATCH --account=r00998`.
+      If you use a different allocation, change that line in every `*_quartz.slurm` file.
+- [ ] Access to the **`h100-multi`** (training) and **`general`** partitions. Check with `sinfo -s`.
+- [ ] **About 150 GB free** under `/N/slate/$USER`: three environments (~30 GB), the Qwen model
+      (~65 GB) and Hugging Face caches.
+- [ ] **Chat access to GPT and Claude**, plus a third model (e.g. Gemini) to break ties. These are
+      used in stages 3 and 7. Free tiers are too limited for 200 paragraphs.
+- [ ] Internet on a **login node** for PubTator (`fetch_pubtator.py`) and model downloads. Compute nodes have none.
+
+### 2. Inputs for your disease
+
+- [ ] **Papers folder**: one file per paper, **named by PMCID** (`PMC1234567.json` or
+      `PMC1234567.md`). Docling JSON is preferred; Markdown works. PubTator linking only works with
+      PMCID names. Aim for at least 1,000 papers, so the 100 teacher papers and the graph have enough text.
+- [ ] **Glossary** in the format of [code/NER/Alzheimers.json](../Alzheimers.json):
+      `{"entries": [{"concept_label", "term": [...], "acronym": [...], "definition", "source_url"}]}`.
+      Aim for 100+ entries, including research terms (genes, biomarkers, tests), not only
+      patient-facing words. Every `concept_label` must be a fine label in `concept_taxonomy.json`;
+      `check` lists any that aren't.
+- [ ] *(Optional)* a small disease ontology in Turtle (`ontology_ttl` in the config), like
+      `med_rag/data/ontology/alzheimers.ttl`.
+
+### 3. Python environments
+
+All four are listed in [envs/](envs/). On Quartz, run `module load python/gpu/3.12.5` first, then:
+
+```bash
+python -m venv /N/slate/$USER/envs/<name> && source /N/slate/$USER/envs/<name>/bin/activate
+pip install --upgrade pip && pip install -r envs/requirements_<name>.txt   # see each file's header first
+```
+
+| Environment | Requirements file | Default path (config `environments`) | Used in stages |
+|---|---|---|---|
+| Laptop / login node | [requirements_local.txt](envs/requirements_local.txt) | your own Python 3.11+ | 0–4, 7, queries |
+| GLiNER teacher | [requirements_gliner.txt](envs/requirements_gliner.txt) | `/N/slate/$USER/envs/pmc-docling-cu126` | 5, 6 |
+| PubMedBERT students + KG | [requirements_pubmedbert.txt](envs/requirements_pubmedbert.txt) | `/N/slate/$USER/envs/alz-spacy-scibert` | 6, 9, 10 |
+| Qwen relation teacher | [requirements_qwen.txt](envs/requirements_qwen.txt) | `/N/slate/$USER/envs/qwen-vllm` | 8 |
+
+Set `export HF_HOME=/N/slate/$USER/huggingface` so models are cached in slate, not your home directory.
+Run the Qwen download (`huggingface-cli download Qwen/Qwen2.5-32B-Instruct`) inside `tmux` on a login
+node. It takes a while.
+
+### 4. Time and people
+
+- **About 2–3 days of work per disease.** Most of it is the manual reviews: stage 3 takes 1–2 days
+  and stage 7 about 1 day. GPU jobs add roughly 10 hours, mostly queue time and the Qwen runs.
+- **One person** can do it all. Two people can split it: one runs the GPU stages while the other
+  does the GPT / Claude reviews.
+
+### 5. What you will produce
+
+| Output | Stage |
+|---|---|
+| `<d>_concept_registry.json` | 1 |
+| `<d>_ner_dataset_v1/` (200 reference paragraphs, split by paper) | 4 |
+| `models/<d>_gliner_biomed_v1`, `models/<d>_pubmedbert_student_v1` | 5, 6 |
+| `relation_dev/<d>_dev_relations_silver_v1.jsonl` | 7 |
+| `models/<d>_relation_student_v1` | 9 |
+| `kg_release/<d>_v1/<d>_kg.ttl` (+ `.facts.csv`, `.summary.json`, Oxigraph store) | 10 |
+
+Share the reference data and the `kg_release` folder with the team. Don't put model weights in git;
+they stay on Quartz.
+
+## Step 0: create the config and check the input (agents: always do this first)
+
+```bash
+cd code/NER/concept_pipeline
+python new_disease_pipeline.py init parkinsons --display-name "Parkinson's disease"
+# edit disease_configs/parkinsons.json: papers_dir, glossary, work_dir
+python new_disease_pipeline.py check disease_configs/parkinsons.json
+```
+
+`check` reads the papers folder and reports the input format. It also checks every glossary label
+against the taxonomy. It ends with `READY for stage 1` or `NOT READY` and a list of fixes.
+
+**Input format rules.** The code applies these itself (`--input-format auto`), so nothing has to be guessed:
+
+| Folder contains | Used | What to do |
+|---|---|---|
+| Docling JSON (`schema_name: DoclingDocument`) | `docling` | Nothing. This is the preferred format. |
+| Markdown only | `markdown` | Run `python paragraph_sources.py <papers_dir> --show-paragraphs 5` and check the paragraphs are body text, with no references, tables or captions |
+| Both | `docling` | Markdown is ignored (warning printed) |
+| PDFs only | none | Convert with Docling first (JSON output) |
+| JATS XML only | none | Convert to Docling JSON or Markdown first |
+
+Both readers produce the same paragraph records, so every later stage is format-independent.
+On a test paper, the Markdown reader matched the Docling reader on 36 of 37 paragraphs.
+Docling JSON is still preferred because it labels references, tables and captions explicitly.
+Markdown only marks them through headings and layout.
+
+## The stages
+
+Print every command for your disease, with its paths filled in:
+
+```bash
+python new_disease_pipeline.py plan disease_configs/parkinsons.json            # all stages
+python new_disease_pipeline.py plan disease_configs/parkinsons.json --stage 5  # one stage
+```
+
+| # | Stage | Time | Manual? | Go / no-go check before moving on |
+|---|---|---|---|---|
+| 0 | Work folder + format check | minutes | | `check` says READY; preview paragraphs are clean body text |
+| 1 | Concept registry from the glossary | minutes | | `generated/<d>_audit.md` has no duplicate or ambiguous-acronym errors |
+| 2 | Pilot papers → pre-marked candidates → 200 paragraphs in 8 batches | minutes | | 8 batch CSVs of 25 rows exist |
+| 3 | GPT and Claude review each batch; compare; adjudicate | 1–2 days | **yes** | Every batch validates; policy adjudication reports **0 remaining conflicts** |
+| 4 | Reference NER dataset (split by paper) + model formats | minutes | | `dataset_summary.json`: dev and test each have ≥ 3 papers and ≥ 300 entities |
+| 5 | Fine-tune the GLiNER-BioMed teacher; score on dev | ~1 h GPU | | Teacher dev F1 roughly ≥ 0.65 (Alzheimer's: ~0.715) |
+| 6 | Teacher labels 100 papers → train the PubMedBERT student → test **once** | ~2 h GPU | | Student dev F1 ≥ teacher dev F1 − 0.03 (Alzheimer's: 0.739 dev, 0.741 test) |
+| 7 | Reference relations on dev (GPT + Claude, adjudicated) | 1 day | **yes** | ≥ 150 adjudicated dev relations |
+| 8 | Qwen relation teacher: score on dev, choose dropped predicates, verify, label train | ~4–10 h GPU | | Filtered teacher precision ≥ 0.6 on dev |
+| 9 | Train the PURE-style relation student | ~1 h GPU | | Dev P ≥ 0.4 with reference entities (Alzheimer's: P 0.47 / R 0.32) |
+| 10 | Build the TTL, load into Oxigraph | ~2–6 h | | Summary counts look sensible; spot-check 20 facts with their sentences |
+
+The thresholds are guides based on the Alzheimer's run, not hard rules. If a check fails badly,
+stop and look at the errors before continuing. The fix is usually in the data (glossary,
+reference labels), not in the model settings.
+
+### Notes on the stages
+
+- **Stage 3 / 7 (manual reviews).** Send each packet CSV and its prompt to GPT and to Claude in
+  **separate chats**. Neither should ever see the other's answer. Save the answers under the file
+  names the `plan` output uses. Agents: you cannot do this step. Prepare the packets, then ask the
+  person to run the reviews and tell you where the answers are.
+- **Stage 3 (adjudication policy).** The Alzheimer's policy files list Alzheimer's terms and
+  paragraph IDs, so they don't carry over. For each batch, copy
+  [paragraph_policy_TEMPLATE.json](paragraph_policy_TEMPLATE.json) and run the adjudication with it
+  empty. Then add one **rule** per recurring disagreement (e.g. "plural disease classes →
+  DISEASE_TYPE") and one **override** per one-off, and rerun until 0 conflicts remain. Every
+  rule needs a rationale based on
+  [PARAGRAPH_ANNOTATION_GUIDELINES_V2.md](PARAGRAPH_ANNOTATION_GUIDELINES_V2.md). An agent may
+  draft rules, but a person approves them.
+- **Test split.** Score the test split exactly once, after the model and threshold are chosen on
+  dev (stage 6). Never tune on test.
+- **Stage 8 (`drop_predicates`).** The Alzheimer's teacher was unreliable on `measures`,
+  `increases` and `decreases`. Another disease may differ. Read the per-predicate precision in
+  `teacher_eval`, put the predicates below ~0.4 precision into `drop_predicates` in the config,
+  and re-run `plan`.
+- **Stage 10 (linking).** `SYNONYMS=none` uses PubTator and the registry only. The Alzheimer's
+  [linking_synonyms_v1.json](linking_synonyms_v1.json) is mostly Alzheimer's-specific, but its
+  `never_link_pubtator` and `blocked_pubtator_names` lists are general. Copy them into a new
+  `linking_synonyms_<d>.json` and set `synonyms` in the config.
+- **Training papers are excluded from the graph automatically** (`TRAINING_FILES` in the stage 10 command).
+
+## Rules for coding agents
+
+1. Start with Step 0. Do not pick the input format yourself; use `check`, or `--input-format auto`.
+2. Run stages in order and report each go / no-go check result to the person before moving on.
+3. Don't edit `relation_schema.json` or the broad types in `concept_taxonomy.json`. You may add
+   fine labels under existing broad types.
+4. Never use the test split for choices (thresholds, epochs, dropped predicates).
+5. The GPT / Claude reviews (stages 3 and 7) are done by the person. Prepare the packets and wait.
+6. Every Quartz job writes `*.out` / `*.err`. If a job fails, read the `.err` file before
+   re-submitting. Each stage skips work whose output already exists, so delete a bad output to
+   rerun it.
+7. Call the labels "dual-LLM adjudicated silver", never "gold".
+
+## Files
+
+| File | Purpose |
+|---|---|
+| [new_disease_pipeline.py](new_disease_pipeline.py) | `init` / `check` / `pilot` / `plan` |
+| [paragraph_sources.py](paragraph_sources.py) | Format detection; Docling JSON and Markdown paragraph readers |
+| [disease_configs/alzheimers.json](disease_configs/alzheimers.json) | Reference config with the settings of the Alzheimer's release |
+| [envs/](envs/) | One requirements file per Python environment |
+| [paragraph_policy_TEMPLATE.json](paragraph_policy_TEMPLATE.json) | Empty adjudication policy to copy for each review batch |
+| [PARAGRAPH_ANNOTATION_GUIDELINES_V2.md](PARAGRAPH_ANNOTATION_GUIDELINES_V2.md), [RELATION_ANNOTATION_GUIDELINES_V1.md](RELATION_ANNOTATION_GUIDELINES_V1.md) | Rules the GPT / Claude reviewers follow |
+| [build_kg_release_quartz.slurm](build_kg_release_quartz.slurm) | Graph build. Per-disease settings: `INPUT_FORMAT`, `BASE_URI`, `KG_NAME`, `KG_STEM` |
+| [README.md](README.md) | Detailed notes on each script, from the Alzheimer's run |

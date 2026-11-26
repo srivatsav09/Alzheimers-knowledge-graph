@@ -1,0 +1,6 @@
+# Quartz env for the Qwen2.5-32B relation teacher and verifier (stage 8). Default: /N/slate/$USER/envs/qwen-vllm
+# vllm installs its own matching torch. Then:
+#   python -m spacy download en_core_web_sm
+#   huggingface-cli download Qwen/Qwen2.5-32B-Instruct   # ~65 GB, into $HF_HOME (/N/slate/$USER/huggingface)
+vllm
+spacy>=3.8

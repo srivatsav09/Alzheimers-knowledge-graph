@@ -1,0 +1,44 @@
+{
+  "judge": "Claude (Opus) in Claude Code, 2026-11-18; rows of audit/anaphora.sample.csv",
+  "rule": "lost = relation (one of the 11 predicates) between an entity in the previous sentence that the anaphor refers to and an entity in the sentence, where the antecedent is NOT repeated in the sentence; capped at 4 per row",
+  "rows_judged": 200,
+  "rows_with_lost_relations": {
+    "4": [1, "adiponectin (It) - associated_with - neurons"],
+    "21": [2, "high blood pressure, dyslipidemia (their) - associated_with - cognition"],
+    "25": [1, "eculizumab (It) - treats - refractory MG"],
+    "39": [4, "Alzheimer's disease (It) - has_phenotype - synaptic loss, degeneration, plaques, tangles"],
+    "46": [1, "cinacalcet (it) - associated_with - calcium levels"],
+    "62": [2, "NABM biomarkers - biomarker_for - AD, SCI (these disease groups)"],
+    "63": [1, "microglia - contributes_to - AD (the disease)"],
+    "64": [4, "neurosin, calpain-1, cathepsin D, MMPs (their) - contributes_to - synucleinopathies (hypothesized)"],
+    "78": [4, "Alzheimer's disease (It) - has_phenotype - Abeta, tau, memory decline, neurodegeneration"],
+    "99": [2, "Rho GTPases (their) - interacts_with - GEFs, GAPs"],
+    "104": [1, "IL-17 (It) - associated_with - late AD"],
+    "116": [2, "insulin, transferrin (these molecules) - associated_with - BBB-associated cells (hedged)"],
+    "120": [4, "Abeta plaques, tangles, aging, neuroinflammation (these risk factors) - contributes_to - insulin resistance, mito dysfunction, OS (hedged)"],
+    "123": [1, "immunization (this therapy) - associated_with - amyloid burden"],
+    "131": [3, "AQP-4 knockout (these mice) - associated_with - Abeta 1-40, tau, microglial activation"],
+    "134": [1, "BRCA1 (its) - contributes_to - DNA damage"],
+    "145": [2, "TGFBR3 (Its) - biomarker_for - AD; associated_with - Braak stage"],
+    "160": [2, "exemestane, estradiol (them = cancer drugs) - treats - AD (hypothesized)"],
+    "164": [3, "tau (Its) - biomarker_for / associated_with - AD, tauopathies, paired helical filaments"],
+    "174": [1, "TF (It) - located_in - inflammatory cells"],
+    "175": [4, "mitochondrial dysfunction, oxidative stress, hypoperfusion, synapse loss (these processes) - contributes_to - AD (hedged)"],
+    "187": [2, "systemic and cellular iron regulation (both mechanisms) - associated_with - inflammatory mediators"],
+    "193": [1, "anhedonia (this symptom) - increases_risk_of - AD"],
+    "198": [1, "signaling pathways (these pathways) - associated_with - inflammation"]
+  },
+  "totals": {"rows_with_loss": 24, "lost_relations": 50, "lost_per_row": 0.25},
+  "estimate": {
+    "candidates_that_can_lose_a_relation": 72805,
+    "lost_relations_estimated": 18200,
+    "share_of_777k_extracted": "2.3%",
+    "share_of_correct_extracted_(57%_of_777k_=_443k)": "4.1%"
+  },
+  "patterns": [
+    "Most anaphors do not refer to an entity: their/they = authors, participants, mice, studies (about 75% of rows).",
+    "When the antecedent is an entity it is often repeated in the same sentence, so nothing is lost.",
+    "Real losses come from sentence-initial It/Its referring to the topic entity (AD, tau, TGFBR3, IL-17) and from 'these X' summarizing a list (risk factors, processes, molecules).",
+    "Not counted: anaphors the regex misses ('the disease', 'the protein'), antecedents two or more sentences back, and 9,317 anaphoric sentences with no entity of their own; the true loss is somewhat higher."
+  ]
+}

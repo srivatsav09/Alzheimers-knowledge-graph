@@ -1,0 +1,827 @@
+{
+ "version": "linking-synonyms-v1",
+ "note": "Curated linking fixes for the KG, checked BEFORE PubTator. 'concept' is MESH:<id>, GENE:<symbol> or LOCAL:<name>. Names are matched with relations_to_ttl.key() (case, apostrophes, possessive 's and hyphens ignored), and only for the listed NER types. Built from the v0 audit's top unlinked names. Verify MeSH IDs before adding new ones. never_link_pubtator: generic words that PubTator sometimes links in a single paper; they stay unlinked local concepts.",
+ "blocked_pubtator_names": [
+  "Alzheimer's disease without Neurofibrillary tangles",
+  "Diffuse Neurofibrillary Tangles with Calcification",
+  "Psychological Distress",
+  "Malformations of Cortical Development Group I",
+  "Mitochondrial Diseases"
+ ],
+ "concepts": [
+  {
+   "concept": "MESH:D016229",
+   "label": "Amyloid beta-Peptides",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "aβ",
+    "abeta",
+    "a beta",
+    "amyloid beta",
+    "amyloid β",
+    "β amyloid",
+    "beta amyloid",
+    "amyloid beta peptide",
+    "amyloid beta peptides",
+    "aβ peptide",
+    "aβ peptides",
+    "aβ protein",
+    "amyloid β peptide",
+    "amyloid β protein",
+    "amyloid beta protein"
+   ]
+  },
+  {
+   "concept": "LOCAL:abeta-42",
+   "label": "Amyloid beta 1-42",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "aβ42",
+    "aβ1 42",
+    "aβ 42",
+    "aβ(1 42)",
+    "abeta42",
+    "aβ1-42",
+    "amyloid beta 42",
+    "amyloid β 42",
+    "ab42",
+    "ab1 42",
+    "ab 42",
+    "aβ1–42",
+    "abeta1 42"
+   ]
+  },
+  {
+   "concept": "LOCAL:abeta-40",
+   "label": "Amyloid beta 1-40",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "aβ40",
+    "aβ1 40",
+    "aβ 40",
+    "abeta40",
+    "amyloid beta 40",
+    "ab40",
+    "ab1 40",
+    "ab 40"
+   ]
+  },
+  {
+   "concept": "LOCAL:amyloid-plaques",
+   "label": "Amyloid plaques",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "aβ plaques",
+    "aβ plaque",
+    "amyloid plaques",
+    "amyloid plaque",
+    "amyloid beta plaques",
+    "senile plaques",
+    "plaques",
+    "neuritic plaques"
+   ]
+  },
+  {
+   "concept": "LOCAL:amyloid-deposition",
+   "label": "Amyloid deposition",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "aβ deposition",
+    "amyloid deposition",
+    "amyloid beta deposition",
+    "aβ accumulation",
+    "amyloid accumulation"
+   ]
+  },
+  {
+   "concept": "MESH:D016875",
+   "label": "tau Proteins",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "tau",
+    "tau protein",
+    "tau proteins",
+    "τ"
+   ]
+  },
+  {
+   "concept": "LOCAL:phosphorylated-tau",
+   "label": "Phosphorylated tau",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "p tau",
+    "ptau",
+    "phosphorylated tau",
+    "phospho tau",
+    "hyperphosphorylated tau"
+   ]
+  },
+  {
+   "concept": "MESH:D053327",
+   "label": "Apolipoprotein E4",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "RISK_FACTOR",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "apoe ε4",
+    "apoe4",
+    "apoe e4",
+    "apoe 4",
+    "apoe ε4 allele",
+    "ε4 allele",
+    "apolipoprotein e4",
+    "apolipoprotein e ε4"
+   ]
+  },
+  {
+   "concept": "GENE:IL1B",
+   "label": "IL1B",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "il 1β",
+    "il1β",
+    "il 1beta",
+    "interleukin 1β",
+    "interleukin 1 beta"
+   ]
+  },
+  {
+   "concept": "GENE:TNF",
+   "label": "TNF",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "tnf α",
+    "tnfα",
+    "tnf alpha",
+    "tumor necrosis factor α",
+    "tumor necrosis factor alpha"
+   ]
+  },
+  {
+   "concept": "GENE:SNCA",
+   "label": "SNCA",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "α synuclein",
+    "alpha synuclein",
+    "αsyn",
+    "α syn"
+   ]
+  },
+  {
+   "concept": "MESH:D008279",
+   "label": "Magnetic Resonance Imaging",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "mri",
+    "magnetic resonance imaging",
+    "brain mri",
+    "structural mri",
+    "mr imaging"
+   ]
+  },
+  {
+   "concept": "MESH:D049268",
+   "label": "Positron-Emission Tomography",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "pet",
+    "positron emission tomography",
+    "pet imaging",
+    "pet scan"
+   ]
+  },
+  {
+   "concept": "LOCAL:amyloid-pet",
+   "label": "Amyloid PET",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "amyloid pet",
+    "aβ pet",
+    "amyloid positron emission tomography"
+   ]
+  },
+  {
+   "concept": "LOCAL:tau-pet",
+   "label": "Tau PET",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "tau pet"
+   ]
+  },
+  {
+   "concept": "LOCAL:fdg-pet",
+   "label": "FDG PET",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "fdg pet",
+    "18f fdg pet",
+    "fluorodeoxyglucose pet"
+   ]
+  },
+  {
+   "concept": "LOCAL:mmse",
+   "label": "Mini-Mental State Examination",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "mmse",
+    "mini mental state examination",
+    "mini mental state exam",
+    "mini mental status examination"
+   ]
+  },
+  {
+   "concept": "LOCAL:moca",
+   "label": "Montreal Cognitive Assessment",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "moca",
+    "montreal cognitive assessment"
+   ]
+  },
+  {
+   "concept": "LOCAL:cdr",
+   "label": "Clinical Dementia Rating",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "cdr",
+    "clinical dementia rating",
+    "cdr sb",
+    "cdr sum of boxes"
+   ]
+  },
+  {
+   "concept": "MESH:D004569",
+   "label": "Electroencephalography",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "eeg",
+    "electroencephalography",
+    "electroencephalogram"
+   ]
+  },
+  {
+   "concept": "MESH:D004797",
+   "label": "Enzyme-Linked Immunosorbent Assay",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "elisa",
+    "enzyme linked immunosorbent assay"
+   ]
+  },
+  {
+   "concept": "LOCAL:fmri",
+   "label": "Functional MRI",
+   "types": [
+    "DIAGNOSTIC_ASSESSMENT"
+   ],
+   "synonyms": [
+    "fmri",
+    "functional mri",
+    "functional magnetic resonance imaging"
+   ]
+  },
+  {
+   "concept": "MESH:D009474",
+   "label": "Neurons",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "neurons",
+    "neuron",
+    "neuronal cells"
+   ]
+  },
+  {
+   "concept": "MESH:D017628",
+   "label": "Microglia",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "microglia",
+    "microglial cells",
+    "microglial",
+    "microglial cell"
+   ]
+  },
+  {
+   "concept": "MESH:D001253",
+   "label": "Astrocytes",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "astrocytes",
+    "astrocyte",
+    "astroglia"
+   ]
+  },
+  {
+   "concept": "MESH:D001921",
+   "label": "Brain",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "brain",
+    "brains"
+   ]
+  },
+  {
+   "concept": "MESH:D006624",
+   "label": "Hippocampus",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "hippocampus",
+    "hippocampal",
+    "hippocampi"
+   ]
+  },
+  {
+   "concept": "MESH:D002555",
+   "label": "Cerebrospinal Fluid",
+   "types": [
+    "ANATOMY_CELL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "csf",
+    "cerebrospinal fluid"
+   ]
+  },
+  {
+   "concept": "MESH:D001812",
+   "label": "Blood-Brain Barrier",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "bbb",
+    "blood brain barrier"
+   ]
+  },
+  {
+   "concept": "MESH:D002490",
+   "label": "Central Nervous System",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "cns",
+    "central nervous system"
+   ]
+  },
+  {
+   "concept": "MESH:D008928",
+   "label": "Mitochondria",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "mitochondria",
+    "mitochondrion",
+    "mitochondrial"
+   ]
+  },
+  {
+   "concept": "MESH:D013569",
+   "label": "Synapses",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "synapses",
+    "synapse"
+   ]
+  },
+  {
+   "concept": "MESH:D002540",
+   "label": "Cerebral Cortex",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "cortex",
+    "cerebral cortex",
+    "cortical"
+   ]
+  },
+  {
+   "concept": "MESH:D066127",
+   "label": "White Matter",
+   "types": [
+    "ANATOMY_CELL"
+   ],
+   "synonyms": [
+    "white matter"
+   ]
+  },
+  {
+   "concept": "MESH:D001343",
+   "label": "Autophagy",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "autophagy"
+   ]
+  },
+  {
+   "concept": "LOCAL:neuroinflammation",
+   "label": "Neuroinflammation",
+   "types": [
+    "BIOMARKER_PATHOLOGY",
+    "DISEASE_DISORDER"
+   ],
+   "synonyms": [
+    "neuroinflammation",
+    "neuroinflammatory",
+    "neuro inflammation",
+    "brain inflammation"
+   ]
+  },
+  {
+   "concept": "LOCAL:oxidative-stress",
+   "label": "Oxidative stress",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "oxidative stress",
+    "oxidative damage"
+   ]
+  },
+  {
+   "concept": "LOCAL:mitochondrial-dysfunction",
+   "label": "Mitochondrial dysfunction",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "mitochondrial dysfunction",
+    "mitochondrial impairment"
+   ]
+  },
+  {
+   "concept": "LOCAL:neurofibrillary-tangles",
+   "label": "Neurofibrillary tangles",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "neurofibrillary tangles",
+    "nfts",
+    "nft",
+    "tangles",
+    "neurofibrillary tangle"
+   ]
+  },
+  {
+   "concept": "LOCAL:microglial-activation",
+   "label": "Microglial activation",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "microglial activation",
+    "microglia activation",
+    "activated microglia"
+   ]
+  },
+  {
+   "concept": "LOCAL:executive-function",
+   "label": "Executive function",
+   "types": [
+    "COGNITIVE_BEHAVIORAL"
+   ],
+   "synonyms": [
+    "executive function",
+    "executive functions",
+    "executive functioning"
+   ]
+  },
+  {
+   "concept": "LOCAL:working-memory",
+   "label": "Working memory",
+   "types": [
+    "COGNITIVE_BEHAVIORAL"
+   ],
+   "synonyms": [
+    "working memory"
+   ]
+  },
+  {
+   "concept": "LOCAL:memory",
+   "label": "Memory",
+   "types": [
+    "COGNITIVE_BEHAVIORAL"
+   ],
+   "synonyms": [
+    "memory",
+    "memory function",
+    "memory performance"
+   ]
+  },
+  {
+   "concept": "LOCAL:cognition",
+   "label": "Cognition",
+   "types": [
+    "COGNITIVE_BEHAVIORAL"
+   ],
+   "synonyms": [
+    "cognition",
+    "cognitive function",
+    "cognitive functions",
+    "cognitive performance",
+    "global cognition"
+   ]
+  },
+  {
+   "concept": "LOCAL:cholinesterase-inhibitors",
+   "label": "Cholinesterase inhibitors",
+   "types": [
+    "DRUG",
+    "TREATMENT_INTERVENTION"
+   ],
+   "synonyms": [
+    "cholinesterase inhibitors",
+    "acetylcholinesterase inhibitors",
+    "ache inhibitors",
+    "acheis",
+    "achei",
+    "acheis",
+    "chei",
+    "cheis"
+   ]
+  },
+  {
+   "concept": "LOCAL:physical-exercise",
+   "label": "Physical exercise",
+   "types": [
+    "TREATMENT_INTERVENTION",
+    "RISK_FACTOR"
+   ],
+   "synonyms": [
+    "exercise",
+    "physical exercise",
+    "physical activity",
+    "aerobic exercise",
+    "exercise training"
+   ]
+  },
+  {
+   "concept": "LOCAL:rtms",
+   "label": "Repetitive transcranial magnetic stimulation",
+   "types": [
+    "TREATMENT_INTERVENTION"
+   ],
+   "synonyms": [
+    "rtms",
+    "repetitive transcranial magnetic stimulation"
+   ]
+  },
+  {
+   "concept": "MESH:D009410",
+   "label": "Nerve Degeneration",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "neurodegeneration",
+    "neuronal degeneration",
+    "nerve degeneration",
+    "neuronal loss",
+    "neuron loss",
+    "neuronal death",
+    "neuronal cell death",
+    "neuronal damage",
+    "neuronal injury"
+   ]
+  },
+  {
+   "concept": "LOCAL:ad-pathology",
+   "label": "Alzheimer's disease pathology",
+   "types": [
+    "DISEASE_DISORDER",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "ad pathology",
+    "alzheimer pathology",
+    "alzheimer disease pathology",
+    "ad neuropathology",
+    "ad related pathology",
+    "ad pathologies",
+    "ad type pathology"
+   ]
+  },
+  {
+   "concept": "LOCAL:mouse-model-3xtg-ad",
+   "label": "3XTG-AD mouse model",
+   "types": [
+    "DISEASE_DISORDER",
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY",
+    "RESEARCH_CONCEPT"
+   ],
+   "synonyms": [
+    "3xtg ad",
+    "3xtg",
+    "3×tg ad",
+    "3xtg ad mice"
+   ]
+  },
+  {
+   "concept": "LOCAL:mouse-model-5xfad",
+   "label": "5XFAD mouse model",
+   "types": [
+    "DISEASE_DISORDER",
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY",
+    "RESEARCH_CONCEPT"
+   ],
+   "synonyms": [
+    "5xfad",
+    "5xfad mice",
+    "5 x fad"
+   ]
+  },
+  {
+   "concept": "LOCAL:mouse-model-app-ps1",
+   "label": "APP-PS1 mouse model",
+   "types": [
+    "DISEASE_DISORDER",
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY",
+    "RESEARCH_CONCEPT"
+   ],
+   "synonyms": [
+    "app ps1",
+    "app/ps1",
+    "appps1",
+    "app ps1 mice"
+   ]
+  },
+  {
+   "concept": "LOCAL:mouse-model-tg2576",
+   "label": "TG2576 mouse model",
+   "types": [
+    "DISEASE_DISORDER",
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY",
+    "RESEARCH_CONCEPT"
+   ],
+   "synonyms": [
+    "tg2576",
+    "tg2576 mice"
+   ]
+  },
+  {
+   "concept": "LOCAL:mouse-model-appswe-ps1de9",
+   "label": "APPSWE-PS1DE9 mouse model",
+   "types": [
+    "DISEASE_DISORDER",
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY",
+    "RESEARCH_CONCEPT"
+   ],
+   "synonyms": [
+    "appswe ps1de9",
+    "app swe ps1de9"
+   ]
+  },
+  {
+   "concept": "LOCAL:mouse-model-app-nl-g-f",
+   "label": "APP-NL-G-F mouse model",
+   "types": [
+    "DISEASE_DISORDER",
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY",
+    "RESEARCH_CONCEPT"
+   ],
+   "synonyms": [
+    "app nl g f",
+    "appnl g f"
+   ]
+  },
+  {
+   "concept": "LOCAL:mouse-model-tgf344-ad",
+   "label": "TGF344-AD mouse model",
+   "types": [
+    "DISEASE_DISORDER",
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY",
+    "RESEARCH_CONCEPT"
+   ],
+   "synonyms": [
+    "tgf344 ad",
+    "tgf344"
+   ]
+  },
+  {
+   "concept": "LOCAL:mouse-model-p301s",
+   "label": "P301S mouse model",
+   "types": [
+    "DISEASE_DISORDER",
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY",
+    "RESEARCH_CONCEPT"
+   ],
+   "synonyms": [
+    "p301s",
+    "ps19"
+   ]
+  }
+ ],
+ "never_link_pubtator": [
+  "ab",
+  "abs",
+  "antibodies",
+  "antibody",
+  "cell",
+  "cells",
+  "compounds",
+  "damage",
+  "decline",
+  "deficit",
+  "deficits",
+  "degeneration",
+  "disease",
+  "diseases",
+  "disinhibition",
+  "drugs",
+  "dysfunction",
+  "enzyme",
+  "enzymes",
+  "factor",
+  "factors",
+  "gene",
+  "genes",
+  "impairment",
+  "impairments",
+  "injury",
+  "irritability",
+  "molecules",
+  "peptide",
+  "peptides",
+  "protein",
+  "proteins",
+  "receptor",
+  "receptors",
+  "symptoms"
+ ]
+}
