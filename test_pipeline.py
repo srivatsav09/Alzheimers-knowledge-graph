@@ -1529,6 +1529,243 @@ class ReviewSamplerTest(unittest.TestCase):
         self.assertTrue(all(item["document_id"] == "PMC2" for item in excluded))
         self.assertEqual(len(retained) + len(excluded), len(self.candidates))
 
+# ======================================================================
+# relations_to_ttl.py (v1 quick fixes)
+# ======================================================================
+
+class RelationsToTtlV1Tests(unittest.TestCase):
+    def _run(self, relations, extra):
+        import subprocess, tempfile
+        record = {"document_id": "PMC1", "paragraph_id": "p1", "entities": [
+            {"entity_id": "e1", "text": "tau", "broad_type": "GENE_PROTEIN_CHEMICAL", "start_char": 0, "end_char": 3},
+            {"entity_id": "e2", "text": "memory loss", "broad_type": "SIGN_SYMPTOM", "start_char": 10, "end_char": 21}],
+            "relations": relations}
+        with tempfile.TemporaryDirectory() as tmp:
+            src, out = Path(tmp) / "in.jsonl", Path(tmp) / "out.ttl"
+            src.write_text(json.dumps(record) + "\n", encoding="utf-8")
+            subprocess.run([sys.executable, str(Path(__file__).with_name("relations_to_ttl.py")),
+                            "--input", str(src), "--output", str(out), *extra],
+                           check=True, capture_output=True)
+            return out.read_text(encoding="utf-8")
+
+    def test_low_score_specific_predicate_is_generalized(self):
+        rel = [{"subject_id": "e1", "object_id": "e2", "predicate": "causes", "score": 0.75}]
+        ttl = self._run(rel, ["--generalize-predicates", "causes", "--generalize-below", "0.9"])
+        self.assertIn("rdf:predicate ado:associated_with", ttl)
+        self.assertIn("ado:extractedPredicate ado:causes", ttl)
+
+    def test_high_score_predicate_kept(self):
+        rel = [{"subject_id": "e1", "object_id": "e2", "predicate": "causes", "score": 0.95}]
+        ttl = self._run(rel, ["--generalize-predicates", "causes"])
+        self.assertIn("rdf:predicate ado:causes", ttl)
+        self.assertNotIn("extractedPredicate", ttl)
+
+    def test_min_confidence_drops_statement(self):
+        rel = [{"subject_id": "e1", "object_id": "e2", "predicate": "causes", "score": 0.5}]
+        self.assertNotIn("a ado:RelationStatement ;", self._run(rel, ["--min-confidence", "0.7"]))
+
+    def test_pathology_never_links_to_disease_ids(self):
+        from relations_to_ttl import PUBTATOR_COMPATIBLE
+        self.assertNotIn("Disease", PUBTATOR_COMPATIBLE["BIOMARKER_PATHOLOGY"])
+
+
+# ======================================================================
+# Section headings (paragraph_sources.py) and the section filter (relations_to_ttl.py)
+# ======================================================================
+
+class SectionTests(unittest.TestCase):
+    DOC = {"schema_name": "DoclingDocument", "name": "PMC9", "texts": [
+        {"self_ref": "#/texts/0", "label": "section_header", "text": "1. Introduction"},
+        {"self_ref": "#/texts/1", "label": "text", "text": "Tau causes neurodegeneration in many patients."},
+        {"self_ref": "#/texts/2", "label": "section_header", "text": "2. Materials and Methods"},
+        {"self_ref": "#/texts/3", "label": "section_header", "text": "2.1 Participants"},
+        {"self_ref": "#/texts/4", "label": "text", "text": "We enrolled 96 subjects with memory complaints."},
+        {"self_ref": "#/texts/5", "label": "section_header", "text": "Results"},
+        {"self_ref": "#/texts/6", "label": "text", "text": "APOE4 increased the risk of dementia here."},
+        {"self_ref": "#/texts/7", "label": "section_header", "text": "References"},
+        {"self_ref": "#/texts/8", "label": "text", "text": "Xu M, Cooper E C (2015) An ankyrin-G gate. Biochem J."}]}
+
+    def test_subheading_inherits_main_section(self):
+        from paragraph_sources import docling_sections
+        sections = docling_sections(self.DOC)
+        self.assertEqual(sections["#/texts/1"][1], "introduction")
+        self.assertEqual(sections["#/texts/4"], ("2.1 Participants", "methods"))
+        self.assertEqual(sections["#/texts/6"][1], "results")
+        self.assertEqual(sections["#/texts/8"][1], "excluded")
+
+    def test_docling_reference_list_is_not_a_paragraph(self):
+        from paragraph_sources import docling_paragraphs
+        texts = [t for _, _, t in docling_paragraphs(self.DOC, {"text"})]
+        self.assertEqual(len(texts), 3)
+        self.assertFalse(any("Biochem" in t for t in texts))
+
+    def test_markdown_sections(self):
+        from paragraph_sources import markdown_sections, markdown_paragraphs
+        md = "# Methods\n\n## Statistical analysis\n\nWe used t-tests on all groups.\n\n# Results\n\nTau rose with age.\n"
+        sections = markdown_sections(md)
+        kinds = [sections[ref][1] for ref, _, _ in markdown_paragraphs(md)]
+        self.assertEqual(kinds, ["methods", "results"])
+
+    def test_add_sections_and_ttl_skip(self):
+        import subprocess, tempfile
+        from paragraph_sources import add_sections
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "PMC9.json").write_text(json.dumps(self.DOC), encoding="utf-8")
+            paragraphs = tmp / "paragraphs.jsonl"
+            paragraphs.write_text("".join(json.dumps({"paragraph_id": pid, "source_path": str(tmp / "PMC9.json"),
+                                                      "docling_self_ref": ref, "source_format": "docling"}) + "\n"
+                                          for pid, ref in [("pm", "#/texts/4"), ("pr", "#/texts/6")]), encoding="utf-8")
+            sections = tmp / "sections.jsonl"
+            add_sections(paragraphs, sections)
+            ents = [{"entity_id": "e1", "text": "tau", "broad_type": "GENE_PROTEIN_CHEMICAL", "start_char": 0, "end_char": 3},
+                    {"entity_id": "e2", "text": "dementia", "broad_type": "DISEASE_DISORDER", "start_char": 9, "end_char": 17}]
+            rel = [{"subject_id": "e1", "object_id": "e2", "predicate": "contributes_to", "score": 0.95}]
+            src = tmp / "in.jsonl"
+            src.write_text("".join(json.dumps({"document_id": "PMC9", "paragraph_id": pid, "entities": ents,
+                                               "relations": rel}) + "\n" for pid in ("pm", "pr")), encoding="utf-8")
+            out = tmp / "out.ttl"
+            subprocess.run([sys.executable, str(Path(__file__).with_name("relations_to_ttl.py")), "--input", str(src),
+                            "--output", str(out), "--sections", str(sections)], check=True, capture_output=True)
+            summary = json.loads(out.with_suffix(".summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["statements"], 1)
+            self.assertEqual(summary["statements_dropped_section_methods"], 1)
+
+
+class SectionRuleTests(unittest.TestCase):
+    def _kinds(self, headings):
+        from paragraph_sources import SectionTracker
+        tracker, out = SectionTracker(), []
+        for heading in headings:
+            tracker.see_heading(heading)
+            out.append(tracker.kind)
+        return out
+
+    def test_front_matter_does_not_swallow_title_and_abstract(self):
+        self.assertEqual(self._kinds(["Correspondence", "Citation:", "A Paper Title", "INTRODUCTION"]),
+                         ["excluded", "excluded", "unknown", "introduction"])
+
+    def test_methods_topic_subheadings_are_kept(self):
+        self.assertEqual(self._kinds(["MATERIALS AND METHODS", "Study Design", "ICA Accuracy in Detecting MCI"]),
+                         ["methods", "methods", "methods_topic"])
+
+    def test_reference_list_survives_running_header(self):
+        self.assertEqual(self._kinds(["DISCUSSION", "REFERENCES", "iScience Article"]),
+                         ["discussion", "excluded", "excluded"])
+
+
+class FinalFilterTests(unittest.TestCase):
+    def test_negated_association_pattern(self):
+        from relations_to_ttl import NEGATED_ASSOCIATION as neg
+        self.assertTrue(neg.search("APOE e4 and sex were not associated with CMH change."))
+        self.assertTrue(neg.search("There was no significant association between tau and age."))
+        self.assertTrue(neg.search("IFNb-1 did not inhibit disease progression."))
+        self.assertFalse(neg.search("Ab burden correlated with CD54 in CA3 but not in CA1."))
+        self.assertFalse(neg.search("ABT-736 bound to human PF-4, but not to mouse PF-4."))
+
+    def test_inline_structured_abstract_label(self):
+        from paragraph_sources import inline_section_kind as kind
+        self.assertEqual(kind("Patients and Methods: A total of 96 subjects were seen."), "methods")
+        self.assertEqual(kind("Results: Tau rose with age."), "results")
+        self.assertEqual(kind("Conclusions: Tau matters."), "discussion")
+        self.assertIsNone(kind("Methods were described previously."))
+
+    def test_audit_sample_and_ner_floor(self):
+        import subprocess, tempfile
+        ents = [{"entity_id": "e1", "text": "tau", "broad_type": "GENE_PROTEIN_CHEMICAL", "start_char": 0,
+                 "end_char": 3, "score": 0.95},
+                {"entity_id": "e2", "text": "dementia", "broad_type": "DISEASE_DISORDER", "start_char": 9,
+                 "end_char": 17, "score": 0.82}]
+        rel = [{"subject_id": "e1", "object_id": "e2", "predicate": "contributes_to", "score": 0.95,
+                "subject": {"text": "tau", "broad_type": "GENE_PROTEIN_CHEMICAL"},
+                "object": {"text": "dementia", "broad_type": "DISEASE_DISORDER"}, "evidence": "Tau drives dementia."}]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            src = tmp / "in.jsonl"
+            src.write_text(json.dumps({"document_id": "PMC9", "paragraph_id": "p", "entities": ents,
+                                       "relations": rel}) + "\n", encoding="utf-8")
+            script = str(Path(__file__).with_name("relations_to_ttl.py"))
+            out = tmp / "a.ttl"
+            subprocess.run([sys.executable, script, "--input", str(src), "--output", str(out), "--audit-sample", "5"],
+                           check=True, capture_output=True)
+            sample = out.with_suffix(".audit_sample.csv").read_text(encoding="utf-8")
+            self.assertIn("contributes_to", sample)
+            self.assertIn("0.82", sample)
+            out2 = tmp / "b.ttl"
+            subprocess.run([sys.executable, script, "--input", str(src), "--output", str(out2),
+                            "--min-argument-ner-score", "0.9"], check=True, capture_output=True)
+            summary = json.loads(out2.with_suffix(".summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["statements_dropped_low_ner_score"], 1)
+
+
+class BenchmarkEvalTests(unittest.TestCase):
+    def test_pubtator_prepare(self):
+        import tempfile
+        from benchmark_eval import cmd_prepare
+        sample = ("1|t|Tau causes dementia.\n1|a|Donepezil treats AD.\n"
+                  "1\t0\t3\tTau\tGeneOrGeneProduct\t4137\n1\t11\t19\tdementia\tDiseaseOrPhenotypicFeature\tD003704\n"
+                  "1\tAssociation\t4137\tD003704\tNovel\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "in.txt").write_text(sample, encoding="utf-8")
+            cmd_prepare(argparse.Namespace(benchmark="biored", pubtator=tmp / "in.txt", output_dir=tmp / "out"))
+            gold = json.loads((tmp / "out/gold.jsonl").read_text(encoding="utf-8"))
+            self.assertEqual([m["class"] for m in gold["mentions"]], ["Gene", "Disease"])
+            self.assertEqual(gold["relations"][0]["id2"], "D003704")
+            ents = json.loads((tmp / "out/gold_entities.jsonl").read_text(encoding="utf-8"))["predictions"]
+            self.assertEqual([e["broad_type"] for e in ents], ["GENE_PROTEIN_CHEMICAL", "DISEASE_DISORDER"])
+
+
+class CtdCheckTests(unittest.TestCase):
+    def test_concept_id(self):
+        from ctd_check import concept_id
+        self.assertEqual(concept_id("https://x/alzheimers/concept/mesh/d000544"), ("mesh", "D000544"))
+        self.assertEqual(concept_id("https://x/alzheimers/concept/gene-symbol/apoe"), ("gene", "APOE"))
+        self.assertIsNone(concept_id("https://x/alzheimers/concept/local/disease-disorder/ad"))
+
+
+class AdoOntologyTests(unittest.TestCase):
+    def test_ontology_matches_schema(self):
+        import rdflib
+        from rdflib.namespace import OWL, RDF, RDFS
+        from build_ado_ontology import build
+        here = Path(__file__).resolve().parent
+        taxonomy = json.loads((here / "concept_taxonomy.json").read_text(encoding="utf-8"))
+        schema = json.loads((here / "relation_schema.json").read_text(encoding="utf-8"))
+        graph = rdflib.Graph().parse(data=build(taxonomy, schema, "test"), format="turtle")
+        ado = rdflib.Namespace("https://ai-lab.iu.edu/spacy-graph/alzheimers/ontology#")
+        for name in taxonomy["broad_types"]:
+            self.assertIn((ado[name], RDFS.subClassOf, ado.Entity), graph)
+        for name, spec in schema["predicates"].items():
+            self.assertIn((ado[name], RDF.type, OWL.ObjectProperty), graph)
+            self.assertIsNotNone(graph.value(ado[name], RDFS.domain))
+            self.assertEqual(spec.get("symmetric", False), (ado[name], RDF.type, OWL.SymmetricProperty) in graph)
+
+
+class KgToCypherTests(unittest.TestCase):
+    def test_export_one_fact(self):
+        import subprocess, tempfile
+        cols = ["subject", "subject_type", "predicate", "object", "object_type", "support_documents",
+                "support_statements", "max_confidence", "mean_confidence", "asserted_as_edge", "best_evidence",
+                "subject_iri", "object_iri"]
+        row = ["APOE", "GENE_PROTEIN_CHEMICAL", "increases_risk_of", "Alzheimer Disease", "DISEASE_DISORDER", "324",
+               "400", "0.99", "0.95", "True", 'APOE "e4" raises AD risk.',
+               "https://x/concept/gene-symbol/apoe", "https://x/concept/mesh/d000544"]
+        with tempfile.TemporaryDirectory() as tmp:
+            facts, out = Path(tmp) / "f.csv", Path(tmp) / "kg.cypher"
+            import csv as _csv
+            with facts.open("w", newline="", encoding="utf-8") as f:
+                w = _csv.writer(f); w.writerow(cols); w.writerow(row)
+            subprocess.run([sys.executable, str(Path(__file__).with_name("kg_to_cypher.py")), "--facts", str(facts),
+                            "--output", str(out)], check=True, capture_output=True)
+            text = out.read_text(encoding="utf-8")
+            self.assertIn("MERGE (s)-[r:INCREASES_RISK_OF]->(o)", text)
+            self.assertIn('dbId: "MESH:D000544"', text)
+            self.assertIn("SET c:GENE_PROTEIN_CHEMICAL", text)
+            self.assertIn('evidence: "APOE \\"e4\\" raises AD risk."', text)
+            self.assertIn("UNWIND [{name:", text)
+
+
 
 if __name__ == "__main__":
     unittest.main()

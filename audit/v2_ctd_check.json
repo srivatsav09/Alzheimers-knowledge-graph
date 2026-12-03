@@ -1,0 +1,105 @@
+{
+  "facts": 304364,
+  "facts_with_ids_on_both_ends": 27186,
+  "gene-disease": {
+    "all": {
+      "facts": 4055,
+      "in_ctd_curated": 0.171,
+      "random_pairing_baseline": 0.088
+    },
+    "2+ papers": {
+      "facts": 560,
+      "in_ctd_curated": 0.411,
+      "random_pairing_baseline": 0.238
+    },
+    "5+ papers": {
+      "facts": 96,
+      "in_ctd_curated": 0.688,
+      "random_pairing_baseline": 0.448
+    },
+    "by_predicate": {
+      "associated_with": {
+        "facts": 1474,
+        "in_ctd_curated": 0.165
+      },
+      "contributes_to": {
+        "facts": 773,
+        "in_ctd_curated": 0.137
+      },
+      "increases_risk_of": {
+        "facts": 751,
+        "in_ctd_curated": 0.196
+      },
+      "causes": {
+        "facts": 614,
+        "in_ctd_curated": 0.235
+      },
+      "biomarker_for": {
+        "facts": 393,
+        "in_ctd_curated": 0.122
+      },
+      "decreases_risk_of": {
+        "facts": 33,
+        "in_ctd_curated": 0.121
+      },
+      "has_phenotype": {
+        "facts": 17,
+        "in_ctd_curated": 0.059
+      }
+    }
+  },
+  "chemical-disease": {
+    "all": {
+      "facts": 3676,
+      "in_ctd_curated": 0.246,
+      "random_pairing_baseline": 0.149,
+      "in_ctd_curated_or_inferred": 0.719
+    },
+    "2+ papers": {
+      "facts": 578,
+      "in_ctd_curated": 0.433,
+      "random_pairing_baseline": 0.271,
+      "in_ctd_curated_or_inferred": 0.862
+    },
+    "5+ papers": {
+      "facts": 79,
+      "in_ctd_curated": 0.57,
+      "random_pairing_baseline": 0.385,
+      "in_ctd_curated_or_inferred": 0.899
+    },
+    "by_predicate": {
+      "treats": {
+        "facts": 2425,
+        "in_ctd_curated": 0.229
+      },
+      "causes": {
+        "facts": 503,
+        "in_ctd_curated": 0.404
+      },
+      "associated_with": {
+        "facts": 239,
+        "in_ctd_curated": 0.155
+      },
+      "increases_risk_of": {
+        "facts": 205,
+        "in_ctd_curated": 0.234
+      },
+      "contributes_to": {
+        "facts": 163,
+        "in_ctd_curated": 0.258
+      },
+      "biomarker_for": {
+        "facts": 70,
+        "in_ctd_curated": 0.143
+      },
+      "decreases_risk_of": {
+        "facts": 36,
+        "in_ctd_curated": 0.194
+      },
+      "has_phenotype": {
+        "facts": 35,
+        "in_ctd_curated": 0.114
+      }
+    }
+  }
+}

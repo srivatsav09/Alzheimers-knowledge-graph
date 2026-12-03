@@ -108,11 +108,28 @@ accepted today but 57% wrong, is the more useful version of the idea.
 
 ## 6. v1 plan (in order)
 
-1. **Quick fixes, no retraining:**
-   - raise the relation threshold to about 0.8;
-   - block disease IDs for pathology mentions;
-   - add synonyms for the top unlinked names;
-   - drop self-loops.
+1. **Quick fixes, no retraining** (done in code; the default in `build_kg_release_quartz.slurm`):
+   - drop statements scoring below 0.7 (v0 precision: 55% overall, 67% at 0.7 or higher);
+   - below 0.9, rewrite `causes`, `interacts_with`, `used_to_diagnose`, `has_phenotype` and
+     `located_in` to `associated_with`, keeping the original as `ado:extractedPredicate`;
+     estimated about 73% precision with both, keeping half the statements (from `audit/judgments.csv`,
+     assuming the wrong-predicate cases are true associations; re-judge to confirm);
+   - pathology mentions no longer link to PubTator disease IDs;
+   - self-loops are dropped;
+   - relations from Methods sections and reference lists are dropped (entities kept); each paragraph's
+     section comes from its Docling / Markdown headings (`paragraph_sources.py add-sections`). Targets the
+     "not a finding" errors (8 of the 24 left after v1). Docling reference lists are no longer extracted.
+     Rules: an excluded heading (Citation, Funding ...) covers only the text up to the next heading, except
+     References, which runs to the next main heading; under Methods only procedure-like sub-headings count
+     (others are `methods_topic` and kept, because Docling sometimes misses the Results heading).
+   - **Measured on v1.1 (2021 corpus):** 435k statements, 21.5k edges; precision 79% (95% CI 71-87%) on the
+     96 judged statements left; the filter removed 4 wrong statements and no correct ones
+     (`audit/sample_sections.csv`).
+   - still to do: synonyms for the top unlinked names (needs the v1 build's unlinked list).
+   - **Measured on the v1 build (2021 corpus):** 455k statements (59% of v0), 22.6k edges, 43% of
+     mentions linked. Precision 76% (95% CI 68-84%) on the 100 judged statements scoring 0.7 or more,
+     up from 55%; the 31 generalized ones went from 14 to 23 correct (`audit/v1_rejudge_judged.json`).
+     Remaining errors: not a finding (8), not stated (6), bad entity (6), negated (2), wrong predicate (2).
 2. **Better relation labels:** re-label training data with a stronger teacher, or by two-model agreement,
    prefer `associated_with` when unsure, then retrain the student. This targets problem 1.
 3. **LLM verification** of NER mentions in the 0.8–0.9 band and of borderline relations.
@@ -121,6 +138,33 @@ accepted today but 57% wrong, is the more useful version of the idea.
 6. **External, expert-based evaluation:** NER on BC5CDR / NCBI-disease, relations on BioRED, and
    KG facts checked against CTD. These give numbers that don't depend on our LLM-made references.
 7. Re-run the same audit and the same 200-statement judging to measure the improvement.
+
+## 6b. External benchmarks (zero-shot, never trained on them; `benchmark_eval.py`, scores in `audit/benchmarks/`)
+
+| Benchmark (test split) | What | Our score | Supervised state of the art (for scale) |
+|---|---|---|---|
+| NCBI-disease | NER, diseases | F1 0.72 exact / 0.76 overlap | ~0.89 |
+| BC5CDR | NER, chemicals | F1 0.66 exact / 0.70 overlap | ~0.94 |
+| BC5CDR | NER, diseases (diseases + symptoms) | F1 0.62 exact / 0.71 overlap | ~0.87 |
+| BioRED | related-pair detection, benchmark entities given, same sentence | P 0.60-0.79; F1 0.42 at 0.05 | doc-level systems ~0.6-0.8 |
+| BC5CDR CID | chemical-induced-disease pairs, same sentence | F1 0.49 at 0.3 (P understated: our `treats` etc. count as errors) | doc-level ~0.7 |
+
+Zero-shot: different span conventions and type sets, so these are lower bounds on transfer, not head-to-head.
+
+## 6c. Final v2 graph (2021 corpus) and CTD check (`ctd_check.py`, `audit/v2_ctd_check.json`)
+
+v2 = relation student v2, cutoff 0.7, section + negation filters, no generalization, PubTator + 71 curated
+MeSH-verified synonyms ("AD" and "Alzheimer's disease" are now one MeSH node). 432k statements, 304k facts,
+21.6k edges (2+ papers); 27k facts have database IDs on both ends.
+
+| Facts checked against CTD curated | All | 2+ papers | 5+ papers | Random-pairing baseline (all / 2+ / 5+) |
+|---|---|---|---|---|
+| Chemical - disease (3,676) | 25% | 43% | 57% | 15% / 27% / 39% |
+| Gene - disease (4,055) | 17% | 41% | 69% | 9% / 24% / 45% |
+
+72% of chemical-disease facts (90% at 5+ papers) are in CTD as curated or inferred. CTD is incomplete, so
+these are floors; the gap over the baseline (about 1.5-2x) is the signal. Facts with more supporting papers
+agree with CTD more often.
 
 ## 7. Where things are
 

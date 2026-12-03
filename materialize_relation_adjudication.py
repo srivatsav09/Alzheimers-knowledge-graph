@@ -30,7 +30,7 @@ CUSTOM = re.compile(r"^\s*(E\d+)\s*-\s*([a-z_]+)\s*->\s*(E\d+)(?:\s+(positive|ne
 
 def load_decisions(directory: Path) -> dict[str, dict[str, Any]]:
     decisions: dict[str, dict[str, Any]] = {}
-    for path in sorted(directory.glob("*.json")):
+    for path in sorted(directory.rglob("*.json")):          # flat, or responses/gpt/ + responses/claude/
         for decision in json.loads(path.read_text(encoding="utf-8")).get("decisions") or []:
             item_id = str(decision["item_id"])
             if item_id in decisions:

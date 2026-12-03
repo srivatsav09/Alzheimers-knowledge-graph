@@ -1,5 +1,7 @@
 # Alzheimer concept pipeline
 
+What changed in the latest version: [UPDATE_NOTES.md](UPDATE_NOTES.md).
+
 > **Start with [PIPELINE_OVERVIEW.md](PIPELINE_OVERVIEW.md)**: a short summary of the whole pipeline
 > (NER → relations → knowledge graph), the reasons behind each design decision, the v0 results and
 > the v1 plan. This README is the detailed command reference for the NER stages.

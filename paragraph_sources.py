@@ -38,6 +38,7 @@ EXCLUDED_SECTIONS = {
     "conflicts of interest", "correspondence", "funding", "references", "abbreviations",
     "data availability", "data availability statement", "supplementary material",
     "supplementary materials", "ethics statement", "declaration of competing interest",
+    "citation", "author details", "authors contributions", "supporting information", "additional information",
 }
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
 _SETEXT = re.compile(r"^\s{0,3}(=+|-+)\s*$")
@@ -62,6 +63,70 @@ def normalize_heading(value: str) -> str:
 def is_excluded_heading(value: str) -> bool:
     heading = normalize_heading(value)
     return any(heading == item or heading.startswith(item + " ") for item in EXCLUDED_SECTIONS)
+
+
+# Main section headings -> section kind. PDF-converted Docling gives every heading the same level,
+# so a sub-heading ("Sample Description", "Statistical Analysis") inherits the last main heading.
+SECTION_KINDS = [
+    ("methods", ("methods", "method", "materials and methods", "material and methods", "patients and methods",
+                 "subjects and methods", "participants and methods", "methodology", "experimental procedures",
+                 "experimental section", "experimental", "materials", "methods and materials",
+                 "research design and methods", "study design and methods")),
+    ("results", ("results", "result", "findings", "results and discussion")),
+    ("discussion", ("discussion", "conclusion", "conclusions", "general discussion", "summary",
+                    "discussion and conclusions", "concluding remarks", "limitations", "study limitations")),
+    ("introduction", ("introduction", "background", "abstract", "overview")),
+]
+
+
+def classify_heading(value: str) -> str | None:
+    """'2. Materials and Methods' -> 'methods'; 'References' -> 'excluded'; a sub-heading -> None."""
+    if is_excluded_heading(value):
+        return "excluded"
+    heading = normalize_heading(value)
+    for kind, names in SECTION_KINDS:
+        if heading in names:
+            return kind
+    return None
+
+
+# Sub-headings that describe procedures. Under a main Methods heading only these count as methods;
+# other sub-headings ("ICA accuracy in detecting MCI") are often results whose heading Docling missed.
+_METHODS_SUBHEADING = re.compile(
+    r"\b(participants?|subjects?|patients|cohorts?|samples?|recruitment|inclusion|exclusion|design|"
+    r"procedures?|protocols?|statistic(s|al)|analys[ie]s|data (collection|acquisition|sources?)|acquisition|"
+    r"genotyping|sequencing|assays?|measurements?|measures|immunohistochemistry|immunofluorescence|staining|"
+    r"antibod(y|ies)|reagents|animals|mice|rats|cell cultures?|preparation|ethic(s|al)|consent|questionnaires?|"
+    r"instruments|materials|settings?|interventions?|outcomes? measures?|image processing|preprocessing|"
+    r"segmentation|quality control|western blot|pcr|elisa|microscopy|histolog(y|ical))\b")
+
+
+class SectionTracker:
+    """Follows headings in reading order and reports the current (heading, section kind).
+
+    * A main heading (Introduction, Methods, Results, Discussion) sets the main section.
+    * An excluded heading (References, Funding, Citation ...) covers only the text up to the next heading,
+      so front matter does not swallow the title and abstract that follow it.
+    * Under Methods, a sub-heading is 'methods' only if it names a procedure; otherwise 'methods_topic'
+      (kept), because a missed Results heading would otherwise turn real findings into methods.
+    """
+
+    def __init__(self) -> None:
+        self.heading, self.main, self.kind = "", "unknown", "unknown"
+
+    def see_heading(self, value: str) -> None:
+        self.heading = " ".join(value.split())
+        kind = classify_heading(value)
+        if kind == "excluded":
+            self.kind = "excluded"
+            if normalize_heading(value) in {"references", "bibliography", "literature cited", "reference"}:
+                self.main = "excluded"     # reference lists run to the end; running page headers don't end them
+        elif kind:
+            self.main = self.kind = kind
+        elif self.main == "methods":
+            self.kind = "methods" if _METHODS_SUBHEADING.search(normalize_heading(value)) else "methods_topic"
+        else:
+            self.kind = self.main
 
 
 def detect_file_format(path: Path) -> str:
@@ -127,16 +192,32 @@ def scan_folder(folder: Path, sample: int = 300, recursive: bool = False) -> dic
     }
 
 
+def docling_sections(payload: dict[str, Any]) -> dict[str, tuple[str, str]]:
+    """self_ref -> (nearest heading, main section kind) for every Docling text item."""
+    tracker, sections = SectionTracker(), {}
+    for item in payload.get("texts") or []:
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("label") or "") in {"section_header", "title"}:
+            tracker.see_heading(str(item.get("text") or ""))
+        sections[str(item.get("self_ref") or "")] = (tracker.heading, tracker.kind)
+    return sections
+
+
 def docling_paragraphs(payload: dict[str, Any], allowed_labels: set[str]) -> Iterator[tuple[str, str, str]]:
-    """Yield (reference, label, text) for Docling body-text items."""
+    """Yield (reference, label, text) for Docling body-text items, skipping References etc."""
+    sections = docling_sections(payload)
     for item in payload.get("texts") or []:
         if not isinstance(item, dict) or str(item.get("label") or "") not in allowed_labels:
             continue
         if str(item.get("content_layer") or "body") != "body":
             continue
+        ref = str(item.get("self_ref") or "")
+        if sections.get(ref, ("", ""))[1] == "excluded":
+            continue
         text = " ".join(str(item.get("text") or "").split())
         if text:
-            yield str(item.get("self_ref") or ""), str(item.get("label") or ""), text
+            yield ref, str(item.get("label") or ""), text
 
 
 def clean_markdown_inline(text: str) -> str:
@@ -150,11 +231,7 @@ def clean_markdown_inline(text: str) -> str:
     return " ".join(text.split())
 
 
-def markdown_paragraphs(markdown: str) -> Iterator[tuple[str, str, str]]:
-    """Yield (reference, label, text) for Markdown body paragraphs.
-
-    The reference is ``#/md/<block index>`` so paragraph IDs are stable for a given file.
-    """
+def _markdown_blocks(markdown: str) -> list[list[str]]:
     blocks: list[list[str]] = []
     current: list[str] = []
     in_fence = False
@@ -186,7 +263,26 @@ def markdown_paragraphs(markdown: str) -> Iterator[tuple[str, str, str]]:
         current.append(line)
     if current:
         blocks.append(current)
+    return blocks
 
+
+def markdown_sections(markdown: str) -> dict[str, tuple[str, str]]:
+    """'#/md/<block index>' -> (nearest heading, main section kind)."""
+    tracker, sections = SectionTracker(), {}
+    for index, block in enumerate(_markdown_blocks(markdown)):
+        heading = _HEADING.match(block[0].strip())
+        if heading:
+            tracker.see_heading(heading.group(1))
+        sections[f"#/md/{index}"] = (tracker.heading, tracker.kind)
+    return sections
+
+
+def markdown_paragraphs(markdown: str) -> Iterator[tuple[str, str, str]]:
+    """Yield (reference, label, text) for Markdown body paragraphs.
+
+    The reference is ``#/md/<block index>`` so paragraph IDs are stable for a given file.
+    """
+    blocks = _markdown_blocks(markdown)
     excluded = False
     for index, block in enumerate(blocks):
         first = block[0].strip()
@@ -224,8 +320,75 @@ def read_paragraphs(path: Path, input_format: str, allowed_labels: set[str] | No
     raise ValueError(f"Unsupported input format: {input_format}")
 
 
+# A paragraph that starts with a structured-abstract label belongs to that part, whatever its heading.
+_INLINE_LABEL = re.compile(
+    r"^\s*(?P<label>(?:patients|subjects|participants|materials)\s+and\s+methods|methods?|methodology|"
+    r"design|study design|setting|participants|subjects|results?|findings|conclusions?|"
+    r"background|objectives?|aims?|introduction|purpose|discussion|interpretation)\s*[:\u2014-]\s+",
+    re.IGNORECASE)
+_INLINE_KIND = {"results": "results", "result": "results", "findings": "results", "conclusion": "discussion",
+                "conclusions": "discussion", "discussion": "discussion", "interpretation": "discussion",
+                "background": "introduction", "objective": "introduction", "objectives": "introduction",
+                "aim": "introduction", "aims": "introduction", "introduction": "introduction",
+                "purpose": "introduction"}
+
+
+def inline_section_kind(text: str) -> str | None:
+    """'Patients and Methods: A total of 96 subjects ...' -> 'methods'; no label -> None."""
+    match = _INLINE_LABEL.match(text or "")
+    if not match:
+        return None
+    label = " ".join(match.group("label").lower().split())
+    return _INLINE_KIND.get(label, "methods")
+
+
+def section_map(path: Path, input_format: str) -> dict[str, tuple[str, str]]:
+    """Reference -> (heading, section kind) for one paper file."""
+    raw = path.read_bytes()
+    if input_format == "docling":
+        return docling_sections(json.loads(raw))
+    return markdown_sections(raw.decode("utf-8-sig", "replace"))
+
+
+def add_sections(paragraphs: Path, output: Path) -> Counter:
+    """Write paragraph_id, section, section_kind for each record of an extracted paragraphs JSONL
+    (from its source_path / docling_self_ref / source_format), so older runs get sections too."""
+    counts: Counter[str] = Counter()
+    cache: tuple[str, dict[str, tuple[str, str]]] = ("", {})
+    with paragraphs.open(encoding="utf-8") as src, output.open("w", encoding="utf-8") as out:
+        for line in src:
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            source = record.get("source_path", "")
+            if source != cache[0]:
+                fmt = record.get("source_format") or ("markdown" if source.endswith(".md") else "docling")
+                try:
+                    cache = (source, section_map(Path(source), fmt))
+                except (OSError, ValueError):
+                    cache = (source, {})
+                    counts["unreadable_source"] += 1
+            heading, kind = cache[1].get(record.get("docling_self_ref", ""), ("", "unknown"))
+            inline = inline_section_kind(record.get("text", ""))
+            if inline and kind != "excluded":
+                kind = inline
+            counts[kind] += 1
+            out.write(json.dumps({"paragraph_id": record["paragraph_id"], "section": heading,
+                                  "section_kind": kind}, ensure_ascii=False) + "\n")
+    return counts
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Report the input format of a folder of papers.")
+    if len(sys.argv) > 1 and sys.argv[1] == "add-sections":
+        sub = argparse.ArgumentParser(description="Write section headings for an extracted paragraphs JSONL.")
+        sub.add_argument("cmd")
+        sub.add_argument("paragraphs", type=Path)
+        sub.add_argument("output", type=Path)
+        a = sub.parse_args()
+        print(json.dumps(dict(add_sections(a.paragraphs, a.output)), indent=2))
+        return 0
+    parser = argparse.ArgumentParser(description="Report the input format of a folder of papers. "
+                                     "Also: paragraph_sources.py add-sections PARAGRAPHS.jsonl OUT.jsonl")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--sample", type=int, default=300, help="Files to inspect (default 300)")
     parser.add_argument("--recursive", action="store_true")

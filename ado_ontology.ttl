@@ -1,0 +1,354 @@
+@prefix ado: <https://ai-lab.iu.edu/spacy-graph/alzheimers/ontology#> .
+@prefix biolink: <https://w3id.org/biolink/vocab/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://ai-lab.iu.edu/spacy-graph/alzheimers/ontology> a owl:Ontology ;
+    rdfs:label "Biomedical literature knowledge-graph ontology (ado)" ;
+    rdfs:comment "Shared types, relations and provenance vocabulary of the disease knowledge graphs built by the concept pipeline. Generated from concept_taxonomy.json and relation_schema.json." ;
+    owl:versionInfo "1.0" ;
+    dcterms:source "alzheimers-relations-v1" .
+
+# ---- entity types
+ado:DISEASE_DISORDER a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "disease disorder" ;
+    rdfs:comment "Diseases, disorders, medical conditions, disease types, and stages." ;
+    skos:exactMatch biolink:Disease .
+ado:DISEASE a owl:Class ; rdfs:subClassOf ado:DISEASE_DISORDER ; rdfs:label "disease" .
+ado:DISEASE_STAGE a owl:Class ; rdfs:subClassOf ado:DISEASE_DISORDER ; rdfs:label "disease stage" .
+ado:DISEASE_TYPE a owl:Class ; rdfs:subClassOf ado:DISEASE_DISORDER ; rdfs:label "disease type" .
+ado:DISORDER a owl:Class ; rdfs:subClassOf ado:DISEASE_DISORDER ; rdfs:label "disorder" .
+ado:MEDICAL_CONDITION a owl:Class ; rdfs:subClassOf ado:DISEASE_DISORDER ; rdfs:label "medical condition" .
+ado:MENTAL_DISORDER a owl:Class ; rdfs:subClassOf ado:DISEASE_DISORDER ; rdfs:label "mental disorder" .
+ado:SIGN_SYMPTOM a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "sign symptom" ;
+    rdfs:comment "Symptoms, impairments, adverse effects, clinical outcomes, and functional changes." ;
+    skos:closeMatch biolink:PhenotypicFeature, biolink:ClinicalFinding .
+ado:ADVERSE_EFFECT a owl:Class ; rdfs:subClassOf ado:SIGN_SYMPTOM ; rdfs:label "adverse effect" .
+ado:CLINICAL_OUTCOME a owl:Class ; rdfs:subClassOf ado:SIGN_SYMPTOM ; rdfs:label "clinical outcome" .
+ado:DISEASE_EVENT a owl:Class ; rdfs:subClassOf ado:SIGN_SYMPTOM ; rdfs:label "disease event" .
+ado:FUNCTIONAL_STATUS a owl:Class ; rdfs:subClassOf ado:SIGN_SYMPTOM ; rdfs:label "functional status" .
+ado:IMPAIRMENT a owl:Class ; rdfs:subClassOf ado:SIGN_SYMPTOM ; rdfs:label "impairment" .
+ado:SYMPTOM a owl:Class ; rdfs:subClassOf ado:SIGN_SYMPTOM ; rdfs:label "symptom" .
+ado:COGNITIVE_BEHAVIORAL a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "cognitive behavioral" ;
+    rdfs:comment "Cognition, behavior, language, behavioral triggers, and body functions." ;
+    skos:closeMatch biolink:BehavioralFeature .
+ado:BEHAVIOR a owl:Class ; rdfs:subClassOf ado:COGNITIVE_BEHAVIORAL ; rdfs:label "behavior" .
+ado:BEHAVIORAL_TRIGGER a owl:Class ; rdfs:subClassOf ado:COGNITIVE_BEHAVIORAL ; rdfs:label "behavioral trigger" .
+ado:BODY_FUNCTION a owl:Class ; rdfs:subClassOf ado:COGNITIVE_BEHAVIORAL ; rdfs:label "body function" .
+ado:COGNITIVE_FUNCTION a owl:Class ; rdfs:subClassOf ado:COGNITIVE_BEHAVIORAL ; rdfs:label "cognitive function" .
+ado:LANGUAGE_DISORDER a owl:Class ; rdfs:subClassOf ado:COGNITIVE_BEHAVIORAL ; rdfs:label "language disorder" .
+ado:ANATOMY_CELL a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "anatomy cell" ;
+    rdfs:comment "Anatomical structures and cell types." ;
+    skos:closeMatch biolink:AnatomicalEntity, biolink:Cell .
+ado:ANATOMICAL_STRUCTURE a owl:Class ; rdfs:subClassOf ado:ANATOMY_CELL ; rdfs:label "anatomical structure" .
+ado:CELL_TYPE a owl:Class ; rdfs:subClassOf ado:ANATOMY_CELL ; rdfs:label "cell type" .
+ado:GENE_PROTEIN_CHEMICAL a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "gene protein chemical" ;
+    rdfs:comment "Genes, proteins, neurotransmitters, and other disease-relevant biological chemicals." ;
+    skos:closeMatch biolink:GeneOrGeneProduct, biolink:ChemicalEntity .
+ado:GENE a owl:Class ; rdfs:subClassOf ado:GENE_PROTEIN_CHEMICAL ; rdfs:label "gene" .
+ado:NEUROTRANSMITTER a owl:Class ; rdfs:subClassOf ado:GENE_PROTEIN_CHEMICAL ; rdfs:label "neurotransmitter" .
+ado:PROTEIN a owl:Class ; rdfs:subClassOf ado:GENE_PROTEIN_CHEMICAL ; rdfs:label "protein" .
+ado:BIOMARKER_PATHOLOGY a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "biomarker pathology" ;
+    rdfs:comment "Biomarkers, pathological processes, and pathological structures." ;
+    skos:closeMatch biolink:PathologicalProcess, biolink:PhenotypicFeature .
+ado:BIOMARKER a owl:Class ; rdfs:subClassOf ado:BIOMARKER_PATHOLOGY ; rdfs:label "biomarker" .
+ado:PATHOLOGICAL_PROCESS a owl:Class ; rdfs:subClassOf ado:BIOMARKER_PATHOLOGY ; rdfs:label "pathological process" .
+ado:PATHOLOGICAL_STRUCTURE a owl:Class ; rdfs:subClassOf ado:BIOMARKER_PATHOLOGY ; rdfs:label "pathological structure" .
+ado:DRUG a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "drug" ;
+    rdfs:comment "Named drugs, radiotracers used as compounds, and drug classes." ;
+    skos:exactMatch biolink:Drug .
+ado:DRUG a owl:Class ; rdfs:subClassOf ado:DRUG ; rdfs:label "drug" .
+ado:DRUG_CLASS a owl:Class ; rdfs:subClassOf ado:DRUG ; rdfs:label "drug class" .
+ado:TREATMENT_INTERVENTION a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "treatment intervention" ;
+    rdfs:comment "Therapies, safety interventions, assistive devices, and medical devices." ;
+    skos:closeMatch biolink:Treatment, biolink:Procedure .
+ado:ASSISTIVE_DEVICE a owl:Class ; rdfs:subClassOf ado:TREATMENT_INTERVENTION ; rdfs:label "assistive device" .
+ado:MEDICAL_DEVICE a owl:Class ; rdfs:subClassOf ado:TREATMENT_INTERVENTION ; rdfs:label "medical device" .
+ado:SAFETY_INTERVENTION a owl:Class ; rdfs:subClassOf ado:TREATMENT_INTERVENTION ; rdfs:label "safety intervention" .
+ado:THERAPY a owl:Class ; rdfs:subClassOf ado:TREATMENT_INTERVENTION ; rdfs:label "therapy" .
+ado:DIAGNOSTIC_ASSESSMENT a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "diagnostic assessment" ;
+    rdfs:comment "Diagnostic tests, clinical or regulatory assessments, and quality measures." ;
+    skos:closeMatch biolink:DiagnosticAid, biolink:Procedure .
+ado:CLINICAL_ASSESSMENT a owl:Class ; rdfs:subClassOf ado:DIAGNOSTIC_ASSESSMENT ; rdfs:label "clinical assessment" .
+ado:DIAGNOSTIC_TEST a owl:Class ; rdfs:subClassOf ado:DIAGNOSTIC_ASSESSMENT ; rdfs:label "diagnostic test" .
+ado:QUALITY_MEASURE a owl:Class ; rdfs:subClassOf ado:DIAGNOSTIC_ASSESSMENT ; rdfs:label "quality measure" .
+ado:REGULATORY_ASSESSMENT a owl:Class ; rdfs:subClassOf ado:DIAGNOSTIC_ASSESSMENT ; rdfs:label "regulatory assessment" .
+ado:RISK_FACTOR a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "risk factor" ;
+    rdfs:comment "Factors associated with disease risk or progression." ;
+    skos:closeMatch biolink:ExposureEvent .
+ado:RISK_FACTOR a owl:Class ; rdfs:subClassOf ado:RISK_FACTOR ; rdfs:label "risk factor" .
+ado:CARE_SUPPORT a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "care support" ;
+    rdfs:comment "Care delivery, support services, facilities, plans, transitions, activities, and programs." ;
+    skos:note "Recognised by NER but never a relation argument." .
+ado:CAREGIVER_SUPPORT a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "caregiver support" .
+ado:CARE_FACILITY a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "care facility" .
+ado:CARE_PLAN a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "care plan" .
+ado:CARE_SERVICE a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "care service" .
+ado:CARE_TRANSITION a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "care transition" .
+ado:DAILY_LIVING_ACTIVITY a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "daily living activity" .
+ado:GENETIC_SERVICE a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "genetic service" .
+ado:HEALTH_INSURANCE_PROGRAM a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "health insurance program" .
+ado:SAFETY_PROGRAM a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "safety program" .
+ado:SUPPORT_SERVICE a owl:Class ; rdfs:subClassOf ado:CARE_SUPPORT ; rdfs:label "support service" .
+ado:PERSON_ROLE_OR_ORGANIZATION a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "person role or organization" ;
+    rdfs:comment "People, professional and caregiving roles, staff, representatives, and organizations." ;
+    skos:closeMatch biolink:Agent ;
+    skos:note "Recognised by NER but never a relation argument." .
+ado:ADMINISTRATIVE_ROLE a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "administrative role" .
+ado:CAREGIVER_ROLE a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "caregiver role" .
+ado:CARE_RECIPIENT a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "care recipient" .
+ado:CARE_REPRESENTATIVE a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "care representative" .
+ado:CARE_STAFF a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "care staff" .
+ado:FINANCIAL_PROFESSIONAL a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "financial professional" .
+ado:HEALTHCARE_PROFESSIONAL a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "healthcare professional" .
+ado:LEGAL_PROFESSIONAL a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "legal professional" .
+ado:LEGAL_REPRESENTATIVE a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "legal representative" .
+ado:ORGANIZATION a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "organization" .
+ado:PATIENT_ADVOCATE a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "patient advocate" .
+ado:SPIRITUAL_CARE_PROFESSIONAL a owl:Class ; rdfs:subClassOf ado:PERSON_ROLE_OR_ORGANIZATION ; rdfs:label "spiritual care professional" .
+ado:ADMINISTRATIVE_LEGAL a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "administrative legal" ;
+    rdfs:comment "Legal, financial, administrative, regulatory, ethical, and record-related concepts." ;
+    skos:note "Recognised by NER but never a relation argument." .
+ado:CERTIFICATION_STATUS a owl:Class ; rdfs:subClassOf ado:ADMINISTRATIVE_LEGAL ; rdfs:label "certification status" .
+ado:ETHICAL_PRINCIPLE a owl:Class ; rdfs:subClassOf ado:ADMINISTRATIVE_LEGAL ; rdfs:label "ethical principle" .
+ado:FINANCIAL_CONCEPT a owl:Class ; rdfs:subClassOf ado:ADMINISTRATIVE_LEGAL ; rdfs:label "financial concept" .
+ado:HEALTH_RECORD a owl:Class ; rdfs:subClassOf ado:ADMINISTRATIVE_LEGAL ; rdfs:label "health record" .
+ado:LEGAL_DOCUMENT a owl:Class ; rdfs:subClassOf ado:ADMINISTRATIVE_LEGAL ; rdfs:label "legal document" .
+ado:LEGAL_STATUS a owl:Class ; rdfs:subClassOf ado:ADMINISTRATIVE_LEGAL ; rdfs:label "legal status" .
+ado:MEDICAL_ORDER a owl:Class ; rdfs:subClassOf ado:ADMINISTRATIVE_LEGAL ; rdfs:label "medical order" .
+ado:REGULATORY_FINDING a owl:Class ; rdfs:subClassOf ado:ADMINISTRATIVE_LEGAL ; rdfs:label "regulatory finding" .
+ado:STAFFING_METRIC a owl:Class ; rdfs:subClassOf ado:ADMINISTRATIVE_LEGAL ; rdfs:label "staffing metric" .
+ado:RESEARCH_CONCEPT a owl:Class ;
+    rdfs:subClassOf ado:Entity ;
+    rdfs:label "research concept" ;
+    rdfs:comment "Research studies and trial-related concepts." ;
+    skos:closeMatch biolink:Study, biolink:InformationContentEntity ;
+    skos:note "Recognised by NER but never a relation argument." .
+ado:RESEARCH_STUDY a owl:Class ; rdfs:subClassOf ado:RESEARCH_CONCEPT ; rdfs:label "research study" .
+ado:Entity owl:disjointUnionOf ( ado:DISEASE_DISORDER ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ado:ANATOMY_CELL ado:GENE_PROTEIN_CHEMICAL ado:BIOMARKER_PATHOLOGY ado:DRUG ado:TREATMENT_INTERVENTION ado:DIAGNOSTIC_ASSESSMENT ado:RISK_FACTOR ado:CARE_SUPPORT ado:PERSON_ROLE_OR_ORGANIZATION ado:ADMINISTRATIVE_LEGAL ado:RESEARCH_CONCEPT ) .
+
+# ---- relations between concepts
+ado:causes a owl:ObjectProperty ;
+    rdfs:label "causes" ;
+    rdfs:comment "Subject directly produces or is the cause of the object." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:GENE_PROTEIN_CHEMICAL ado:BIOMARKER_PATHOLOGY ado:RISK_FACTOR ado:DRUG ado:TREATMENT_INTERVENTION ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ado:BIOMARKER_PATHOLOGY ) ] ;
+    skos:exactMatch biolink:causes .
+ado:contributes_to a owl:ObjectProperty ;
+    rdfs:label "contributes to" ;
+    rdfs:comment "Subject is one of several factors that promote or drive the object, without being its sole cause." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:GENE_PROTEIN_CHEMICAL ado:BIOMARKER_PATHOLOGY ado:RISK_FACTOR ado:DRUG ado:TREATMENT_INTERVENTION ado:ANATOMY_CELL ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ado:BIOMARKER_PATHOLOGY ) ] ;
+    skos:exactMatch biolink:contributes_to .
+ado:increases_risk_of a owl:ObjectProperty ;
+    rdfs:label "increases risk of" ;
+    rdfs:comment "Subject is associated with a higher likelihood of developing the object." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:RISK_FACTOR ado:GENE_PROTEIN_CHEMICAL ado:DISEASE_DISORDER ado:BIOMARKER_PATHOLOGY ado:DRUG ado:SIGN_SYMPTOM ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ) ] ;
+    skos:closeMatch biolink:predisposes_to_condition .
+ado:decreases_risk_of a owl:ObjectProperty ;
+    rdfs:label "decreases risk of" ;
+    rdfs:comment "Subject is associated with a lower likelihood of developing the object (protective)." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:RISK_FACTOR ado:GENE_PROTEIN_CHEMICAL ado:DRUG ado:TREATMENT_INTERVENTION ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ) ] ;
+    skos:closeMatch biolink:preventative_for_condition .
+ado:treats a owl:ObjectProperty ;
+    rdfs:label "treats" ;
+    rdfs:comment "Subject is used, approved, or tested as a treatment for the object. Use certainty=hypothesized for trials whose outcome is not stated." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:DRUG ado:TREATMENT_INTERVENTION ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ado:BIOMARKER_PATHOLOGY ) ] ;
+    skos:exactMatch biolink:treats .
+ado:has_phenotype a owl:ObjectProperty ;
+    rdfs:label "has phenotype" ;
+    rdfs:comment "Subject disease presents with or is characterized by the object symptom, behavior, or pathology." ;
+    rdfs:domain ado:DISEASE_DISORDER ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ado:BIOMARKER_PATHOLOGY ) ] ;
+    skos:exactMatch biolink:has_phenotype .
+ado:biomarker_for a owl:ObjectProperty ;
+    rdfs:label "biomarker for" ;
+    rdfs:comment "Subject's level, presence, or pattern indicates or tracks the object condition." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:BIOMARKER_PATHOLOGY ado:GENE_PROTEIN_CHEMICAL ado:ANATOMY_CELL ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ) ] ;
+    skos:exactMatch biolink:biomarker_for .
+ado:used_to_diagnose a owl:ObjectProperty ;
+    rdfs:label "used to diagnose" ;
+    rdfs:comment "Subject test, scale, or imaging method is used to diagnose, detect, or stage the object condition." ;
+    rdfs:domain ado:DIAGNOSTIC_ASSESSMENT ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ) ] ;
+    skos:closeMatch biolink:diagnoses .
+ado:measures a owl:ObjectProperty ;
+    rdfs:label "measures" ;
+    rdfs:comment "Subject test or imaging method measures, quantifies, or visualizes the object biomarker, molecule, or structure." ;
+    rdfs:domain ado:DIAGNOSTIC_ASSESSMENT ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:BIOMARKER_PATHOLOGY ado:GENE_PROTEIN_CHEMICAL ado:ANATOMY_CELL ado:COGNITIVE_BEHAVIORAL ) ] ;
+    skos:closeMatch biolink:related_to ;
+    skos:note "In the schema but not extracted by the current relation student." .
+ado:increases a owl:ObjectProperty ;
+    rdfs:label "increases" ;
+    rdfs:comment "Subject raises the level, activity, expression, or production of the object." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:GENE_PROTEIN_CHEMICAL ado:DRUG ado:TREATMENT_INTERVENTION ado:DISEASE_DISORDER ado:RISK_FACTOR ado:BIOMARKER_PATHOLOGY ado:ANATOMY_CELL ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:GENE_PROTEIN_CHEMICAL ado:BIOMARKER_PATHOLOGY ado:ANATOMY_CELL ) ] ;
+    skos:closeMatch biolink:increases_amount_or_activity_of ;
+    skos:note "In the schema but not extracted by the current relation student." .
+ado:decreases a owl:ObjectProperty ;
+    rdfs:label "decreases" ;
+    rdfs:comment "Subject lowers the level, activity, expression, or production of the object, or inhibits it." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:GENE_PROTEIN_CHEMICAL ado:DRUG ado:TREATMENT_INTERVENTION ado:DISEASE_DISORDER ado:RISK_FACTOR ado:BIOMARKER_PATHOLOGY ado:ANATOMY_CELL ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:GENE_PROTEIN_CHEMICAL ado:BIOMARKER_PATHOLOGY ado:ANATOMY_CELL ) ] ;
+    skos:closeMatch biolink:decreases_amount_or_activity_of ;
+    skos:note "In the schema but not extracted by the current relation student." .
+ado:interacts_with a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "interacts with" ;
+    rdfs:comment "Subject and object physically bind or directly interact (molecular level)." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:GENE_PROTEIN_CHEMICAL ado:DRUG ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:GENE_PROTEIN_CHEMICAL ado:DRUG ) ] ;
+    skos:closeMatch biolink:physically_interacts_with, biolink:interacts_with .
+ado:located_in a owl:ObjectProperty ;
+    rdfs:label "located in" ;
+    rdfs:comment "Subject molecule, pathology, or cell is found in or accumulates in the object anatomical structure or cell." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:GENE_PROTEIN_CHEMICAL ado:BIOMARKER_PATHOLOGY ado:ANATOMY_CELL ) ] ;
+    rdfs:range ado:ANATOMY_CELL ;
+    skos:exactMatch biolink:located_in .
+ado:associated_with a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "associated with" ;
+    rdfs:comment "FALLBACK ONLY. The sentence states a correlation or association with no direction, causality, or risk wording that fits a more specific predicate." ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:GENE_PROTEIN_CHEMICAL ado:BIOMARKER_PATHOLOGY ado:RISK_FACTOR ado:DRUG ado:TREATMENT_INTERVENTION ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ado:ANATOMY_CELL ado:DIAGNOSTIC_ASSESSMENT ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ado:DISEASE_DISORDER ado:GENE_PROTEIN_CHEMICAL ado:BIOMARKER_PATHOLOGY ado:RISK_FACTOR ado:DRUG ado:TREATMENT_INTERVENTION ado:SIGN_SYMPTOM ado:COGNITIVE_BEHAVIORAL ado:ANATOMY_CELL ado:DIAGNOSTIC_ASSESSMENT ) ] ;
+    skos:exactMatch biolink:associated_with .
+
+# ---- provenance vocabulary (written by relations_to_ttl.py)
+ado:Entity a owl:Class ; rdfs:label "entity" ; rdfs:comment "Root of the 14 semantic types." .
+ado:Mention a owl:Class ; rdfs:label "mention" ; rdfs:comment "A text span recognised by the NER student." .
+ado:RelationStatement a owl:Class ; rdfs:label "relationstatement" ; rdfs:comment "A sentence-level relation extracted by the relation student (reified rdf:Statement)." .
+ado:AggregatedRelation a owl:Class ; rdfs:label "aggregatedrelation" ; rdfs:comment "All statements with the same subject concept, predicate and object concept." .
+ado:Document a owl:Class ; rdfs:label "document" ; rdfs:comment "A source article (PMC / PubMed)." .
+ado:Paragraph a owl:Class ; rdfs:label "paragraph" ; rdfs:comment "A paragraph of a source article." .
+ado:RelationStatement rdfs:subClassOf rdf:Statement .
+ado:semanticType a owl:ObjectProperty ;
+    rdfs:comment "The entity type (one of the 14 ado types)." .
+ado:denotes a owl:ObjectProperty ;
+    rdfs:comment "The concept a mention refers to." ;
+    rdfs:domain ado:Mention .
+ado:inParagraph a owl:ObjectProperty ;
+    rdfs:comment "The paragraph a mention occurs in." ;
+    rdfs:domain ado:Mention ;
+    rdfs:range ado:Paragraph .
+ado:subjectMention a owl:ObjectProperty ;
+    rdfs:comment "The subject's mention in the evidence sentence." ;
+    rdfs:domain ado:RelationStatement ;
+    rdfs:range ado:Mention .
+ado:objectMention a owl:ObjectProperty ;
+    rdfs:comment "The object's mention in the evidence sentence." ;
+    rdfs:domain ado:RelationStatement ;
+    rdfs:range ado:Mention .
+ado:extractedPredicate a owl:ObjectProperty ;
+    rdfs:comment "The predicate the model chose before any generalization." ;
+    rdfs:domain ado:RelationStatement .
+ado:supportedBy a owl:ObjectProperty ;
+    rdfs:comment "A statement supporting this fact." ;
+    rdfs:domain ado:AggregatedRelation ;
+    rdfs:range ado:RelationStatement .
+ado:mentionsConcept a owl:ObjectProperty ;
+    rdfs:comment "A concept mentioned in the document." ;
+    rdfs:domain ado:Document .
+ado:text a owl:DatatypeProperty ;
+    rdfs:comment "Surface text of the mention." ;
+    rdfs:range xsd:string ;
+    rdfs:domain ado:Mention .
+ado:startChar a owl:DatatypeProperty ;
+    rdfs:comment "Start offset in the paragraph." ;
+    rdfs:range xsd:integer ;
+    rdfs:domain ado:Mention .
+ado:endChar a owl:DatatypeProperty ;
+    rdfs:comment "End offset in the paragraph." ;
+    rdfs:range xsd:integer ;
+    rdfs:domain ado:Mention .
+ado:nerScore a owl:DatatypeProperty ;
+    rdfs:comment "NER student probability." ;
+    rdfs:range xsd:decimal ;
+    rdfs:domain ado:Mention .
+ado:evidence a owl:DatatypeProperty ;
+    rdfs:comment "The evidence sentence." ;
+    rdfs:range xsd:string ;
+    rdfs:domain ado:RelationStatement .
+ado:confidence a owl:DatatypeProperty ;
+    rdfs:comment "Relation student probability." ;
+    rdfs:range xsd:decimal ;
+    rdfs:domain ado:RelationStatement .
+ado:confidenceTier a owl:DatatypeProperty ;
+    rdfs:comment "'high' or 'standard'." ;
+    rdfs:range xsd:string ;
+    rdfs:domain ado:RelationStatement .
+ado:supportDocuments a owl:DatatypeProperty ;
+    rdfs:comment "Number of documents supporting the fact." ;
+    rdfs:range xsd:integer ;
+    rdfs:domain ado:AggregatedRelation .
+ado:supportStatements a owl:DatatypeProperty ;
+    rdfs:comment "Number of statements supporting the fact." ;
+    rdfs:range xsd:integer ;
+    rdfs:domain ado:AggregatedRelation .
+ado:maxConfidence a owl:DatatypeProperty ;
+    rdfs:comment "Highest statement confidence." ;
+    rdfs:range xsd:decimal ;
+    rdfs:domain ado:AggregatedRelation .
+ado:meanConfidence a owl:DatatypeProperty ;
+    rdfs:comment "Mean statement confidence." ;
+    rdfs:range xsd:decimal ;
+    rdfs:domain ado:AggregatedRelation .
+ado:assertedAsEdge a owl:DatatypeProperty ;
+    rdfs:comment "Whether a direct concept-to-concept edge is asserted." ;
+    rdfs:range xsd:boolean ;
+    rdfs:domain ado:AggregatedRelation .
+ado:linkingMethod a owl:DatatypeProperty ;
+    rdfs:comment "How a concept was linked (curated_synonym, pubtator_dictionary, ...)." ;
+    rdfs:range xsd:string .
+ado:databaseId a owl:DatatypeProperty ;
+    rdfs:comment "External identifier, e.g. MESH:D000544." ;
+    rdfs:range xsd:string .
+ado:meshId a owl:DatatypeProperty ;
+    rdfs:comment "MeSH descriptor id from the concept registry." ;
+    rdfs:range xsd:string .
+ado:umlsCui a owl:DatatypeProperty ;
+    rdfs:comment "UMLS CUI from the concept registry." ;
+    rdfs:range xsd:string .
+ado:relationModel a owl:DatatypeProperty ;
+    rdfs:comment "Relation model used by an extraction run." ;
+    rdfs:range xsd:string .
+ado:relationThreshold a owl:DatatypeProperty ;
+    rdfs:comment "Relation threshold of an extraction run." ;
+    rdfs:range xsd:decimal .
+ado:highConfidenceThreshold a owl:DatatypeProperty ;
+    rdfs:comment "Score from which a statement is in the 'high' tier." ;
+    rdfs:range xsd:decimal .
+ado:qualityNote a owl:DatatypeProperty ;
+    rdfs:comment "Measured quality of an extraction run." ;
+    rdfs:range xsd:string .

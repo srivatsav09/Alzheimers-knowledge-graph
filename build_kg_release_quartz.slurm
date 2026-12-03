@@ -31,8 +31,8 @@ DOCLING_DIR="$1"; SPLIT_MANIFEST="$2"; OUT_DIR="$3"; CORPUS_LABEL="$4"
 
 NER_MODEL="${NER_MODEL:-models/alzheimers_pubmedbert_student_v1/model-last}"
 NER_THRESHOLD="${NER_THRESHOLD:-0.8}"
-REL_MODEL="${REL_MODEL:-models/alzheimers_relation_student_v1_finetuned/model-best}"
-REL_THRESHOLD="${REL_THRESHOLD:-0.4}"
+REL_MODEL="${REL_MODEL:-models/alzheimers_relation_student_v2/model-best}"
+REL_THRESHOLD="${REL_THRESHOLD:-0.1}"   # keep candidates; MIN_CONFIDENCE below decides
 REGISTRY="${REGISTRY:-alzheimers_concept_registry.json}"
 PYTHON_ENV="${PUBMEDBERT_ENV:-/N/slate/${USER}/envs/alz-spacy-scibert}"
 EXCLUDE_TRAINING="${EXCLUDE_TRAINING:-1}"
@@ -107,12 +107,32 @@ fi
 # Curated synonyms + blocked PubTator links (v1 quick fixes; checked before PubTator).
 SYNONYMS="${SYNONYMS:-linking_synonyms_v1.json}"
 [[ -f "${SYNONYMS}" ]] && REGISTRY_ARGS+=(--synonyms "${SYNONYMS}") || echo "WARNING: ${SYNONYMS} not found" >&2
-# MIN_CONFIDENCE drops statements below that relation score (v0 audit: ~40% correct below 0.8).
+# v1 defaults, chosen on the 200 judged v0 statements (audit/judgments.csv):
+#   MIN_CONFIDENCE=0.7 keeps the graph precision-oriented (people read it as facts; facts repeated in
+#   many papers are still found). Every statement keeps ado:confidence, so users can query lower.
+#   The F1-optimal threshold from sweep_relation_thresholds.py (0.15-0.25) is for reporting the model.
+#   GENERALIZE_PREDICATES (off for v2): rewrite to associated_with below GENERALIZE_BELOW. It helped the v1
+#   student (audit 55% -> 76%) but lowers v2's dev F1 at every threshold (0.30 -> 0.27), so it is off.
+#   Relations in Methods sections and reference lists are dropped (entities are kept), using the
+#   section of each paragraph from SECTIONS. SKIP_RELATIONS_IN= keeps them.
+#   Set MIN_CONFIDENCE=0 GENERALIZE_PREDICATES= SKIP_RELATIONS_IN= to reproduce v0.
+SECTIONS="${OUT_DIR}/paragraph_sections.jsonl"
+if [[ ! -s "${SECTIONS}" ]]; then
+    echo "== section headings for each paragraph"
+    python -u paragraph_sources.py add-sections "${PARAGRAPHS}" "${SECTIONS}"
+fi
 # Exclusion is applied again here so outputs from an earlier unfiltered extraction are cleaned too.
 python -u relations_to_ttl.py --input "${REL_OUT}" --output "${TTL_OUT}" "${REGISTRY_ARGS[@]}" \
-    --release "${RELEASE:-v0}" --corpus-label "${CORPUS_LABEL}" "${EXCLUDE_ARGS[@]}" \
+    --release "${RELEASE:-v2}" --corpus-label "${CORPUS_LABEL}" "${EXCLUDE_ARGS[@]}" \
     --base-uri "${BASE_URI}" --kg-name "${KG_NAME}" \
-    --min-confidence "${MIN_CONFIDENCE:-0.0}" \
+    --min-confidence "${MIN_CONFIDENCE:-0.7}" \
+    --generalize-predicates "${GENERALIZE_PREDICATES-}" \
+    --generalize-below "${GENERALIZE_BELOW:-0.9}" \
+    --high-confidence "${HIGH_CONFIDENCE:-0.9}" \
+    --sections "${SECTIONS}" --skip-relations-in "${SKIP_RELATIONS_IN-methods,excluded}" \
+    $([[ "${DROP_NEGATED:-1}" == "1" ]] && echo --drop-negated) \
+    --min-argument-ner-score "${MIN_ARGUMENT_NER_SCORE:-0}" \
+    --audit-sample "${AUDIT_SAMPLE:-200}" \
     --edge-min-documents "${EDGE_MIN_DOCUMENTS:-2}" --edge-min-confidence "${EDGE_MIN_CONFIDENCE:-1.01}"
 gzip -kf "${TTL_OUT}" "${TTL_OUT%.ttl}.facts.csv"
 ls -lh "${OUT_DIR}"

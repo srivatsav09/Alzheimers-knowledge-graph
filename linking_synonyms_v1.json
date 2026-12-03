@@ -1,6 +1,6 @@
 {
  "version": "linking-synonyms-v1",
- "note": "Curated linking fixes for the KG, checked BEFORE PubTator. 'concept' is MESH:<id>, GENE:<symbol> or LOCAL:<name>. Names are matched with relations_to_ttl.key() (case, apostrophes, possessive 's and hyphens ignored), and only for the listed NER types. Built from the v0 audit's top unlinked names. Verify MeSH IDs before adding new ones. never_link_pubtator: generic words that PubTator sometimes links in a single paper; they stay unlinked local concepts.",
+ "note": "Curated linking fixes for the KG, checked BEFORE PubTator. 'concept' is MESH:<id>, GENE:<symbol> or LOCAL:<name>. Names are matched with relations_to_ttl.key() (case, apostrophes, possessive 's and hyphens ignored), and only for the listed NER types. Built from the v0 audit's and the v2 graph's top unlinked names. Verify MeSH IDs before adding new ones. never_link_pubtator: generic words that PubTator sometimes links in a single paper; they stay unlinked local concepts.",
  "blocked_pubtator_names": [
   "Alzheimer's disease without Neurofibrillary tangles",
   "Diffuse Neurofibrillary Tangles with Calcification",
@@ -784,6 +784,188 @@
    "synonyms": [
     "p301s",
     "ps19"
+   ]
+  },
+  {
+   "concept": "MESH:D000544",
+   "label": "Alzheimer Disease",
+   "types": [
+    "DISEASE_DISORDER"
+   ],
+   "synonyms": [
+    "AD",
+    "Alzheimer's disease",
+    "Alzheimer disease",
+    "Alzheimers disease",
+    "Alzheimer's Disease (AD)",
+    "dementia of the Alzheimer's type",
+    "Alzheimer's dementia",
+    "Alzheimer dementia"
+   ]
+  },
+  {
+   "concept": "MESH:D010300",
+   "label": "Parkinson Disease",
+   "types": [
+    "DISEASE_DISORDER"
+   ],
+   "synonyms": [
+    "PD",
+    "Parkinson's disease",
+    "Parkinson disease",
+    "Parkinsons disease"
+   ]
+  },
+  {
+   "concept": "MESH:D000690",
+   "label": "Amyotrophic Lateral Sclerosis",
+   "types": [
+    "DISEASE_DISORDER"
+   ],
+   "synonyms": [
+    "ALS",
+    "amyotrophic lateral sclerosis"
+   ]
+  },
+  {
+   "concept": "MESH:D000086382",
+   "label": "COVID-19",
+   "types": [
+    "DISEASE_DISORDER",
+    "RISK_FACTOR"
+   ],
+   "synonyms": [
+    "COVID-19",
+    "COVID 19",
+    "COVID",
+    "SARS-CoV-2 infection"
+   ]
+  },
+  {
+   "concept": "MESH:D003920",
+   "label": "Diabetes Mellitus",
+   "types": [
+    "DISEASE_DISORDER",
+    "RISK_FACTOR"
+   ],
+   "synonyms": [
+    "diabetes",
+    "diabetes mellitus",
+    "DM"
+   ]
+  },
+  {
+   "concept": "MESH:D020521",
+   "label": "Stroke",
+   "types": [
+    "DISEASE_DISORDER",
+    "RISK_FACTOR"
+   ],
+   "synonyms": [
+    "stroke",
+    "strokes"
+   ]
+  },
+  {
+   "concept": "MESH:D004314",
+   "label": "Down Syndrome",
+   "types": [
+    "DISEASE_DISORDER",
+    "RISK_FACTOR"
+   ],
+   "synonyms": [
+    "Down syndrome",
+    "Down's syndrome"
+   ]
+  },
+  {
+   "concept": "MESH:D060825",
+   "label": "Cognitive Dysfunction",
+   "types": [
+    "SIGN_SYMPTOM",
+    "DISEASE_DISORDER"
+   ],
+   "synonyms": [
+    "MCI",
+    "mild cognitive impairment",
+    "cognitive dysfunction"
+   ]
+  },
+  {
+   "concept": "MESH:D019636",
+   "label": "Neurodegenerative Diseases",
+   "types": [
+    "DISEASE_DISORDER"
+   ],
+   "synonyms": [
+    "neurodegenerative diseases",
+    "neurodegenerative disease",
+    "neurodegenerative disorders",
+    "neurodegenerative disorder"
+   ]
+  },
+  {
+   "concept": "MESH:D016564",
+   "label": "Amyloid beta-Protein Precursor",
+   "types": [
+    "GENE_PROTEIN_CHEMICAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "APP",
+    "amyloid precursor protein",
+    "amyloid beta precursor protein",
+    "amyloid-β precursor protein",
+    "β-amyloid precursor protein"
+   ]
+  },
+  {
+   "concept": "MESH:D007249",
+   "label": "Inflammation",
+   "types": [
+    "BIOMARKER_PATHOLOGY",
+    "SIGN_SYMPTOM"
+   ],
+   "synonyms": [
+    "inflammation",
+    "inflammatory response",
+    "inflammatory responses"
+   ]
+  },
+  {
+   "concept": "MESH:D017209",
+   "label": "Apoptosis",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "apoptosis",
+    "apoptotic cell death"
+   ]
+  },
+  {
+   "concept": "MESH:D016923",
+   "label": "Cell Death",
+   "types": [
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "cell death",
+    "neuronal death",
+    "neuronal cell death"
+   ]
+  },
+  {
+   "concept": "MESH:D009473",
+   "label": "Neuronal Plasticity",
+   "types": [
+    "COGNITIVE_BEHAVIORAL",
+    "BIOMARKER_PATHOLOGY"
+   ],
+   "synonyms": [
+    "synaptic plasticity",
+    "neuronal plasticity",
+    "neuroplasticity"
    ]
   }
  ],

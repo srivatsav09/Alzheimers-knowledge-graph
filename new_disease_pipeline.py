@@ -46,8 +46,8 @@ TEMPLATE: dict[str, Any] = {
     "relation_teacher_model": "Qwen/Qwen2.5-32B-Instruct",
     "drop_predicates": ["measures", "increases", "decreases"],
     "ner_threshold": 0.8,
-    "relation_threshold": 0.4,
-    "min_confidence": 0.8,
+    "relation_threshold": 0.1,
+    "min_confidence": 0.7,
     "synonyms": None,
     "environments": {
         "gliner": "/N/slate/$USER/envs/pmc-docling-cu126",
@@ -238,25 +238,31 @@ def plan_stages(c: dict[str, Any]) -> list[tuple[str, str, list[str]]]:
             f"python evaluate_ner_predictions.py --gold ./{ts}/{d}_pubmedbert_data_v1/test.jsonl "
             f"--predictions ./experiments/{d}_student/test_predictions.jsonl --output ./experiments/{d}_student/test_metrics.json",
         ]),
-        ("7", "MANUAL: reference relations on dev (GPT + Claude, adjudicated)", [
-            f"python prepare_relation_review_packets.py --dataset-dir ./{ds} --splits dev --output-dir generated/{d}_relation_review",
-            "# Send each packet to GPT and Claude separately; save their JSON answers.",
+        ("7", "MANUAL: reference relations on dev AND train (GPT + Claude, adjudicated)", [
+            f"python prepare_relation_review_packets.py --dataset-dir ./{ds} --splits dev,train --paragraphs-per-packet 25 "
+            f"--output-dir generated/{d}_relation_review",
+            "# Send each packet to GPT and Claude separately (fresh chat each); save their JSON answers in",
+            "# CLAUDE_DIR and GPT_DIR. Dev labels score the models; train labels teach the relation student.",
             f"python build_relation_adjudication.py --packets generated/{d}_relation_review --claude CLAUDE_DIR --gpt GPT_DIR "
             f"--output-dir generated/{d}_relation_review/adjudication",
             "# Resolve the conflicts CSV (third model or by hand), then:",
             f"python materialize_relation_adjudication.py --packets generated/{d}_relation_review --claude CLAUDE_DIR --gpt GPT_DIR "
             f"--adjudication-dir generated/{d}_relation_review/adjudication --conflicts-csv CONFLICTS.csv --split dev "
             f"--output relation_dev/{d}_dev_relations_silver_v1.jsonl",
+            "# Paste each verify_*.md into the named model; save replies under adjudication/responses/. Same again for train:",
+            f"python materialize_relation_adjudication.py --packets generated/{d}_relation_review --claude CLAUDE_DIR --gpt GPT_DIR "
+            f"--adjudication-dir generated/{d}_relation_review/adjudication --conflicts-csv CONFLICTS.csv --split train "
+            f"--output relation_reference/{d}_train_relations_silver_v1.jsonl",
+            f"python filter_teacher_relations.py --input relation_reference/{d}_train_relations_silver_v1.jsonl "
+            f"--output relation_reference/{d}_train_relations_silver_v1.filtered.jsonl --drop {drop}",
         ]),
-        ("8", "Relation teacher (Qwen): score on dev, choose dropped predicates, verify, label train", [
+        ("8", "Relation teacher (Qwen): score on dev, choose dropped predicates, label train", [
             f"RELATION_TEACHER_ENV={env['qwen']} sbatch run_relation_teacher_quartz.slurm relation_teacher/{d}_qwen_dev.jsonl "
             f"./{ds}/dev.jsonl -- --model {c['relation_teacher_model']}",
             f"python compare_relation_reviews.py --packets generated/{d}_relation_review "
             f"--teacher qwen=relation_teacher/{d}_qwen_dev.jsonl --output-dir generated/{d}_relation_review/teacher_eval",
-            "# Predicates with low precision in teacher_eval -> set drop_predicates in the config.",
-            f"RELATION_TEACHER_ENV={env['qwen']} sbatch verify_teacher_relations_quartz.slurm relation_teacher/{d}_qwen_dev.jsonl "
-            f"relation_teacher/{d}_qwen_dev",
-            "# Keep verification only if it raises dev precision without collapsing recall. Then label train:",
+            "# Predicates with low precision in teacher_eval -> set drop_predicates in the config. Then label train.",
+            "# (A Qwen self-check pass, verify_teacher_relations.py, did not help on Alzheimer's: skip it.)",
             f"RELATION_TEACHER_ENV={env['qwen']} sbatch run_relation_teacher_quartz.slurm relation_teacher/{d}_qwen_train.jsonl "
             f"./{ts}/{d}_pubmedbert_data_v1/train.jsonl -- --model {c['relation_teacher_model']}",
             f"python filter_teacher_relations.py --input relation_teacher/{d}_qwen_train.jsonl "
@@ -265,7 +271,16 @@ def plan_stages(c: dict[str, Any]) -> list[tuple[str, str, list[str]]]:
         ("9", "Relation student (PURE-style), evaluated on dev", [
             f"PUBMEDBERT_ENV={env['pubmedbert']} sbatch train_relation_student_quartz.slurm relation_teacher/{d}_qwen_train.filtered.jsonl "
             f"relation_dev/{d}_dev_relations_silver_v1.jsonl models/{d}_pubmedbert_student_v1/model-last/encoder "
-            f"models/{d}_relation_student_v1",
+            f"models/{d}_relation_student_v1 --reference-train relation_reference/{d}_train_relations_silver_v1.filtered.jsonl "
+            "--reference-weight 5",
+            "# Use model-best (it keeps the best dev epoch; later epochs overfit).",
+            "# Measure end-to-end dev F1 for the model report (predicted entities, then relations at 0.05):",
+            f"PUBMEDBERT_ENV={env['pubmedbert']} sbatch run_pubmedbert_student_quartz.slurm models/{d}_pubmedbert_student_v1/model-last "
+            f"./{ds}/dev.jsonl audit/{d}_dev_ner.jsonl --threshold {c['ner_threshold']}",
+            f"python predict_relations.py --ner-predictions audit/{d}_dev_ner.jsonl --model-dir models/{d}_relation_student_v1/model-best "
+            f"--output audit/{d}_dev_rel.jsonl --threshold 0.05   # GPU node",
+            f"python sweep_relation_thresholds.py --gold relation_dev/{d}_dev_relations_silver_v1.jsonl "
+            f"--predictions audit/{d}_dev_rel.jsonl   # report this F1 for the model; the graph keeps min_confidence 0.7",
         ]),
         ("10", "Build the knowledge graph", [
             f"python extract_docling_teacher_corpus.py --input-dir {c['papers_dir']} --input-format {fmt} {manifest}"

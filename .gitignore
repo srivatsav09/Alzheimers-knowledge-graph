@@ -10,3 +10,7 @@ teacher_student/
 # Review packets and teacher outputs can be regenerated; keep only the final reference relations
 generated/relation_review_v1/*
 !generated/relation_review_v1/final/
+# Large local copies of graph outputs and benchmark predictions
+audit/v2_facts.csv
+audit/benchmarks_out/
+audit/ctd/

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import random
 import hashlib
 import json
 import re
@@ -46,6 +47,18 @@ PREFIXES = f"""@prefix ado: <{ADO}> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 """
 
+
+# Sentences that explicitly deny an association ("were not associated with", "no significant
+# correlation"). Kept narrow on purpose: "but not in CA1" or "did not mediate" often sit next to a true
+# relation in the same sentence, so general negation words are NOT used.
+NEGATED_ASSOCIATION = re.compile(
+    r"\b(?:(?:was|were|is|are|be|been)\s+not\s+(?:significantly\s+|independently\s+)?"
+    r"(?:associated|correlated|related|linked)"
+    r"|not\s+significantly\s+(?:associated|correlated|related|linked)"
+    r"|no\s+(?:significant\s+|statistically\s+significant\s+|clear\s+)?"
+    r"(?:association|correlation|relationship|relation|link)s?\s+(?:was|were|between|with)"
+    r"|did\s+not\s+(?:significantly\s+)?(?:inhibit|prevent|reduce|improve|predict|affect|alter|slow|delay))\b",
+    re.IGNORECASE)
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]")
 
@@ -95,7 +108,8 @@ PUBTATOR_COMPATIBLE = {
     "DISEASE_DISORDER": {"Disease"},
     "SIGN_SYMPTOM": {"Disease"},
     "RISK_FACTOR": {"Disease", "Gene", "Chemical", "Variant"},
-    "BIOMARKER_PATHOLOGY": {"Disease", "Gene", "Chemical", "Variant"},
+    # No "Disease" here: v0 linked pathology mentions ("amyloid plaques") to disease IDs.
+    "BIOMARKER_PATHOLOGY": {"Gene", "Chemical", "Variant"},
     "GENE_PROTEIN_CHEMICAL": {"Gene", "Chemical", "Variant"},
     "TREATMENT_INTERVENTION": {"Chemical"},
     "DRUG": {"Chemical"},
@@ -227,6 +241,22 @@ def main() -> None:
                         help="linking_synonyms_v1.json: curated synonyms (checked first) + blocked PubTator names")
     parser.add_argument("--min-confidence", type=float, default=0.0,
                         help="drop statements below this relation score (v0 audit: 77%% correct at >=0.9, ~40%% below 0.8)")
+    parser.add_argument("--generalize-predicates", default="",
+                        help="comma list of over-specific predicates rewritten to --generalize-to when the score is "
+                             "below --generalize-below; the original is kept as ado:extractedPredicate")
+    parser.add_argument("--generalize-below", type=float, default=0.9)
+    parser.add_argument("--audit-sample", type=int, default=0,
+                        help="write <output>.audit_sample.csv: N random statements KEPT in the graph, to judge")
+    parser.add_argument("--audit-seed", type=int, default=13)
+    parser.add_argument("--drop-negated", action="store_true",
+                        help="drop statements whose evidence sentence explicitly denies an association")
+    parser.add_argument("--min-argument-ner-score", type=float, default=0.0,
+                        help="drop statements where either entity's NER score is below this (0 = off)")
+    parser.add_argument("--sections", type=Path,
+                        help="paragraph sections JSONL (paragraph_sources.py add-sections): paragraph_id, section_kind")
+    parser.add_argument("--skip-relations-in", default="methods,excluded",
+                        help="section kinds whose relations are dropped (entities are kept); needs --sections")
+    parser.add_argument("--generalize-to", default="associated_with")
     parser.add_argument("--release", default="v0")
     parser.add_argument("--base-uri", default=BASE,
                         help="IRI prefix for this graph's nodes, one per disease, e.g. "
@@ -244,6 +274,17 @@ def main() -> None:
     BASE = args.base_uri.rstrip("/") + "/"
 
     schema = json.loads(args.schema.read_text(encoding="utf-8"))
+    audit_rows: list[dict[str, Any]] = []
+    audit_rng = random.Random(args.audit_seed)
+    generalize = {p.strip() for p in args.generalize_predicates.split(",") if p.strip()}
+    skip_kinds = {k.strip() for k in args.skip_relations_in.split(",") if k.strip()}
+    section_kind: dict[str, str] = {}
+    if args.sections:
+        with args.sections.open(encoding="utf-8") as stream:
+            for line in stream:
+                if line.strip():
+                    row = json.loads(line)
+                    section_kind[row["paragraph_id"]] = row.get("section_kind", "unknown")
     registry, registry_by_id = load_registry(args.registry)
     synonyms, blocked_names, never_link = load_synonyms(args.synonyms)
     pubtator = PubTatorLinker(args.pubtator, blocked_names=blocked_names)
@@ -339,6 +380,7 @@ def main() -> None:
         lines.append(f"{iri(paragraph)} a ado:Paragraph ; dcterms:isPartOf {iri(doc)} .")
         mention_iri: dict[str, str] = {}
         mention_concept: dict[str, str] = {}
+        entity_score = {e["entity_id"]: e["score"] for e in record.get("entities") or [] if e.get("score") is not None}
         for entity in record.get("entities") or []:
             mention = f"{BASE}mention/{record['paragraph_id']}/{entity['start_char']}-{entity['end_char']}-{slug(entity['broad_type'])}"
             concept_id = concept_for(entity, record["document_id"])
@@ -360,8 +402,22 @@ def main() -> None:
             if entity.get("score") is not None:
                 parts.append(f"    ado:nerScore {literal(float(entity['score']))}")
             lines.append(" ;\n".join(parts) + " .")
+        kind = section_kind.get(record["paragraph_id"], "unknown")
+        if args.sections:
+            stats[f"paragraphs_section_{kind}"] += 1
         for relation in record.get("relations") or []:
+            if kind in skip_kinds:
+                stats[f"statements_dropped_section_{kind}"] += 1
+                continue
             score = float(relation["score"])
+            if args.drop_negated and NEGATED_ASSOCIATION.search(relation.get("evidence", "")):
+                stats["statements_dropped_negated"] += 1
+                continue
+            if args.min_argument_ner_score and min(
+                    float(entity_score.get(relation["subject_id"], 1.0)),
+                    float(entity_score.get(relation["object_id"], 1.0))) < args.min_argument_ner_score:
+                stats["statements_dropped_low_ner_score"] += 1
+                continue
             subject_c, object_c = mention_concept[relation["subject_id"]], mention_concept[relation["object_id"]]
             if score < args.min_confidence:
                 stats["statements_dropped_below_min_confidence"] += 1
@@ -369,9 +425,34 @@ def main() -> None:
             if subject_c == object_c:
                 stats["statements_dropped_self_loop"] += 1
                 continue
+            extracted = relation["predicate"]
+            predicate = extracted
+            if extracted in generalize and score < args.generalize_below:
+                predicate = args.generalize_to
+                stats[f"statements_generalized_{extracted}"] += 1
+            relation = {**relation, "predicate": predicate}
             statement = f"{BASE}statement/{short_hash(record['paragraph_id'], relation['subject_id'], relation['predicate'], relation['object_id'])}"
             tier = "high" if score >= args.high_confidence else "standard"
             stats["statements"] += 1
+            if args.audit_sample:
+                row = {"score": round(score, 3), "document_id": record["document_id"],
+                       "paragraph_id": record["paragraph_id"], "section_kind": kind,
+                       "subject": relation["subject"]["text"] if isinstance(relation.get("subject"), dict) else "",
+                       "subject_type": relation["subject"]["broad_type"] if isinstance(relation.get("subject"), dict) else "",
+                       "subject_ner_score": entity_score.get(relation["subject_id"], ""),
+                       "predicate": predicate, "extracted_predicate": extracted,
+                       "object": relation["object"]["text"] if isinstance(relation.get("object"), dict) else "",
+                       "object_type": relation["object"]["broad_type"] if isinstance(relation.get("object"), dict) else "",
+                       "object_ner_score": entity_score.get(relation["object_id"], ""),
+                       "evidence": relation.get("evidence", ""),
+                       "judge_correct(1/0)": "", "error_type": "", "notes": ""}
+                seen = stats["statements"]
+                if len(audit_rows) < args.audit_sample:
+                    audit_rows.append(row)
+                else:
+                    slot = audit_rng.randrange(seen)
+                    if slot < args.audit_sample:
+                        audit_rows[slot] = row
             stats[f"statements_{tier}"] += 1
             lines.append(" ;\n".join([
                 f"{iri(statement)} a ado:RelationStatement",
@@ -384,6 +465,7 @@ def main() -> None:
                 f"    dcterms:isPartOf {iri(doc)}",
                 f"    ado:confidence {literal(score)}",
                 f"    ado:confidenceTier {literal(tier)}",
+                *([f"    ado:extractedPredicate {predicate_iri(extracted)}"] if extracted != predicate else []),
                 f"    prov:wasGeneratedBy {iri(run_id)}",
             ]) + " .")
             fact = facts[(subject_c, relation["predicate"], object_c)]
@@ -495,10 +577,21 @@ def main() -> None:
         "concepts_linked_to_pubtator": sum(1 for c in concepts.values() if c["linking"] == "pubtator_dictionary"),
         "concepts_linked_to_curated_synonyms": sum(1 for c in concepts.values() if c["linking"] == "curated_synonym"),
         "min_confidence": args.min_confidence,
+        "generalized_predicates": sorted(generalize),
+        "generalize_below": args.generalize_below,
+        "drop_negated": args.drop_negated,
+        "min_argument_ner_score": args.min_argument_ner_score,
+        "skip_relations_in_sections": sorted(skip_kinds) if args.sections else [],
         **dict(sorted(stats.items())),
         "facts_supported_by_2plus_documents": sum(1 for r in fact_rows if r["support_documents"] >= 2),
         "predicates": dict(Counter(r["predicate"] for r in fact_rows).most_common()),
     }
+    if audit_rows:
+        sample_path = args.output.with_suffix(".audit_sample.csv")
+        with sample_path.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(audit_rows[0]))
+            writer.writeheader()
+            writer.writerows(audit_rows)
     args.output.with_suffix(".summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
 

@@ -367,6 +367,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=675)
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--limit-train-records", type=int)
+    parser.add_argument("--reference-train", type=Path, action="append", default=[],
+                        help="Adjudicated GPT/Claude train relations JSONL (filtered like the teacher); "
+                             "replaces the teacher's labels for the same paragraphs. Repeatable.")
+    parser.add_argument("--reference-weight", type=int, default=5,
+                        help="Each reference paragraph is used this many times per epoch (default 5)")
     return parser.parse_args()
 
 
@@ -384,6 +389,16 @@ def main() -> None:
     train_records = read_jsonl(args.train)
     if args.limit_train_records:
         train_records = train_records[: args.limit_train_records]
+    reference = [record for path in args.reference_train for record in read_jsonl(path)]
+    if reference:
+        reference_ids = {record["paragraph_id"] for record in reference}
+        teacher_count = len(train_records)
+        train_records = [r for r in train_records if r["paragraph_id"] not in reference_ids]
+        print(json.dumps({"teacher_paragraphs": teacher_count,
+                          "teacher_paragraphs_replaced_by_reference": teacher_count - len(train_records),
+                          "reference_paragraphs": len(reference), "reference_weight": args.reference_weight}),
+              flush=True)
+        train_records += reference * max(1, args.reference_weight)
     dev_records = read_jsonl(args.dev)
 
     # Learn only predicates the (filtered) teacher actually supplies.

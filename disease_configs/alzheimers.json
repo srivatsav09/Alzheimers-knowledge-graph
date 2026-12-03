@@ -27,8 +27,8 @@
     "measures"
   ],
   "ner_threshold": 0.8,
-  "relation_threshold": 0.4,
-  "min_confidence": 0.8,
+  "relation_threshold": 0.1,
+  "min_confidence": 0.7,
   "synonyms": "linking_synonyms_v1.json",
   "_note": "Reference config: the settings the Alzheimer's v0.1 release used. Copy it for a new disease with `new_disease_pipeline.py init`."
 }
