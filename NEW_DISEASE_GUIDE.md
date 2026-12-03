@@ -146,10 +146,10 @@ reference labels), not in the model settings.
 
 ### Notes on the stages
 
-- **Stage 3 / 7 (manual reviews).** Send each packet CSV and its prompt to GPT and to Claude in
-  **separate chats**. Neither should ever see the other's answer. Save the answers under the file
-  names the `plan` output uses. Agents: you cannot do this step. Prepare the packets, then ask the
-  person to run the reviews and tell you where the answers are.
+- **Stage 3 / 7 (manual reviews).** See [Running the GPT / Claude reviews](#running-the-gpt--claude-reviews-stages-3-and-7)
+  below: what each packet contains, what to send, the prompts, and where to save the answers.
+  Agents: you cannot do this step. Prepare the packets, then ask the person to run the reviews and
+  tell you where the answers are.
 - **Stage 3 (adjudication policy).** The Alzheimer's policy files list Alzheimer's terms and
   paragraph IDs, so they don't carry over. For each batch, copy
   [paragraph_policy_TEMPLATE.json](paragraph_policy_TEMPLATE.json) and run the adjudication with it
@@ -169,6 +169,115 @@ reference labels), not in the model settings.
   `never_link_pubtator` and `blocked_pubtator_names` lists are general. Copy them into a new
   `linking_synonyms_<d>.json` and set `synonyms` in the config.
 - **Training papers are excluded from the graph automatically** (`TRAINING_FILES` in the stage 10 command).
+
+## Running the GPT / Claude reviews (stages 3 and 7)
+
+The scripts prepare every packet with its prompt built in. A person pastes them into chat apps (ChatGPT,
+Claude, Gemini), saves the answers, and the scripts compare and merge them. No API key is needed. Agents
+cannot do this part: they prepare the packets and wait.
+
+**Rules for every review chat**
+- One **fresh chat** per packet per model. Don't reuse a chat across packets.
+- GPT and Claude review **independently**: never show one model the other's answer.
+- Send the packet files exactly as generated. Don't add schema files, earlier answers or your own notes.
+- Opening line: `Review this packet exactly as instructed in the attached prompt. Return only the requested output.`
+- If an answer stops partway (long packets), reply `continue` and join the parts before saving.
+- Save answers as plain files (CSV or JSON) under the names below; the scripts read the `packet_id` /
+  `paragraph_id` inside, so copy the content exactly.
+
+### Stage 3: entity review (NER reference paragraphs)
+
+**How the paragraphs are split.** Stage 2 samples 200 paragraphs from the pilot papers
+(`sample_paragraphs_for_exhaustive_review.py --size 200 --batch-size 25`): 120–2,500 characters each,
+at most 15 per paper, about 20% with no pre-marked candidates. They are split into **8 batches of 25**.
+`prepare_remaining_paragraph_review_packets.py` writes one folder per batch:
+
+```
+generated/<d>_review_packets/batch_NNN/
+    paragraph_review_batch_NNN.csv          # 25 rows: paragraph_text + pre-marked candidate entities
+    LLM_PARAGRAPH_REVIEW_PROMPT_V2_1.md     # the full prompt: task, 14 types, span rules, output format
+```
+
+The prompt is generated from `concept_taxonomy.json` and `PARAGRAPH_ANNOTATION_GUIDELINES_V2.md`, so it
+already names your disease's types; you don't write a prompt yourself.
+
+**What to send:** attach **both files** of a batch (the CSV and the prompt `.md`) to a fresh chat, with
+the opening line above. That is 8 batches × 2 models = 16 chats.
+
+**What comes back:** the same CSV, same rows and order, with four columns filled:
+`review_status` (`complete` or `defer`), `reviewed_entities_json` (the **complete** list of entities in
+the paragraph, with exact character offsets; `[]` if there are none), `reviewer` (model name) and
+`review_notes`. Ask the model to return the whole CSV as a file or a code block.
+
+**Save as** `generated/<d>_reviews/gpt/paragraph_review_batch_NNN.csv` and
+`generated/<d>_reviews/claude/paragraph_review_batch_NNN.csv`.
+
+**Check each answer straight away** (catches wrong offsets, changed rows, invalid types):
+```
+python validate_paragraph_review.py --original generated/<d>_review_packets/batch_NNN/paragraph_review_batch_NNN.csv \
+    --review generated/<d>_reviews/gpt/paragraph_review_batch_NNN.csv --taxonomy concept_taxonomy.json
+```
+If it fails, paste the validator's error lines back into the **same** chat and ask for a corrected CSV.
+Then compare and adjudicate as `plan --stage 3` prints (policy file per batch, rerun until 0 conflicts).
+
+### Stage 7: relation review (dev and train)
+
+**How the paragraphs are split.** `prepare_relation_review_packets.py --splits dev,train
+--paragraphs-per-packet 25` takes the reference paragraphs (entities already fixed) and writes one
+**self-contained Markdown packet per 25 paragraphs**: `rel_dev_NNN.md`, `rel_train_NNN.md` (guidelines,
+the allowed relations and type rules, every sentence with its entity IDs, and the JSON answer format all
+inside). Paragraphs with no possible entity pair are left out. The `.entities.json` files beside them are
+for the scripts only; don't send them.
+
+**What to send:** paste or attach the whole `.md` packet, nothing else. Alzheimer's: 2 dev packets
+(37 paragraphs) and 5 train packets (112 paragraphs), so 14 chats.
+
+**Save as** `generated/<d>_relation_review/responses/gpt/<packet>.json` and `.../responses/claude/<packet>.json`
+(the JSON object the model returns; any file name works, the `packet_id` inside is what counts).
+
+**Cross-check and tie-break.** `build_relation_adjudication.py --items-per-packet 160` writes:
+- `verify_gpt_NN.md` → paste into a **fresh GPT chat** (GPT checks Claude's extra relations);
+- `verify_claude_NN.md` → paste into a **fresh Claude chat**;
+
+  save each answer as `adjudication/responses/gpt/verify_gpt_NN_decisions.json` (or `claude/…`).
+- `human_conflicts.csv` → pairs both models labelled differently. Give it to a **third model** (Gemini)
+  with this prompt, and save the returned CSV as `adjudication/human_conflicts_resolved.csv`:
+
+```
+Each row is a sentence with two entities and two candidate relations
+(option_C_claude, option_G_gpt). Using only what the sentence states, fill in
+the "decision" column with C, G, none, or custom. Prefer the more specific
+predicate when the sentence supports it; use none if neither is stated.
+If custom, write custom_relation as: E1 -predicate-> E2 positive asserted
+Add a one-line reason in "note". Return the full CSV with the same columns.
+```
+
+Then `materialize_relation_adjudication.py` (once with `--split dev`, once with `--split train`) merges
+everything; it stops and names the item if a decision is missing.
+
+### Judging the graph's audit sample (after stage 10)
+
+Attach `<kg>.audit_sample.csv` and `RELATION_ANNOTATION_GUIDELINES_V1.md` to a **fresh** chat (we used
+Claude Sonnet) with this prompt, and save the result as `audit/<d>_audit_sample_judged.csv`:
+
+```
+You are checking statements extracted from biomedical papers into a knowledge graph.
+Use the attached relation guidelines for what each predicate means.
+
+For each of the 200 rows in the CSV, read the evidence sentence and decide whether
+"subject  predicate  object" is supported by that sentence.
+
+Fill in, for every row:
+- judge_correct(1/0): 1 if the sentence supports the statement (both entities are real
+  and correctly typed, and the predicate is stated or clearly implied), else 0.
+- error_type (only when 0): one of bad_entity, not_stated, wrong_predicate,
+  wrong_direction, negated, not_a_finding, other.
+- notes: one short reason.
+
+Judge only the "predicate" column. Ignore score, section_kind, the NER score columns
+and extracted_predicate. Return the full table as CSV with the same columns, nothing else.
+```
+Precision = share of rows with `judge_correct = 1`.
 
 ## Graph-build filters (on by default in stage 10)
 

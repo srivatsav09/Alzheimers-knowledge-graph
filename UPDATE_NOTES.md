@@ -41,6 +41,11 @@ relation model raised end-to-end relation F1 from 0.27 to 0.32.
      Alzheimer's v2 graph in both stores, 304,364 facts and 120,034 concepts (3.13M triples in Oxigraph);
      not the per-mention records of the release TTL. Q7 follows only facts with 2+ papers.
 
+8. **How to run the GPT / Claude reviews** is now written out in `NEW_DISEASE_GUIDE.md` ("Running the GPT /
+   Claude reviews"): how the paragraphs are split (8 batches of 25 for entities; 25 paragraphs per relation
+   packet), what to attach, the prompts (including the tie-break and audit-judging prompts), what comes
+   back, and where to save it.
+
 ### Things that tripped us up
 
 - Run `sed -i 's/\r$//'` on scripts copied from Windows to Quartz.
