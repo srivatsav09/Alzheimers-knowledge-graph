@@ -36,8 +36,10 @@ relation model raised end-to-end relation F1 from 0.27 to 0.32.
    - `ado_ontology.ttl` (built by `build_ado_ontology.py`) is the shared OWL ontology: types, relations,
      Biolink-aligned.
    - `kg_to_cypher.py --neo4j-http …` loads a graph into Neo4j (the full Alzheimer's graph takes 42 s).
-   - On the same data, Cypher on Neo4j answered graph queries 2–9× faster than SPARQL on Oxigraph
-     (`kg_query_benchmark.py`, results in `audit/kg_query_benchmark3.json`).
+   - Cypher on Neo4j answered graph queries 2–9× faster than SPARQL on Oxigraph, and tied on lookups by ID
+     (`kg_query_benchmark.py`, results in `audit/kg_query_benchmark3.json`). Data: the full facts layer of the
+     Alzheimer's v2 graph in both stores, 304,364 facts and 120,034 concepts (3.13M triples in Oxigraph);
+     not the per-mention records of the release TTL. Q7 follows only facts with 2+ papers.
 
 ### Things that tripped us up
 
