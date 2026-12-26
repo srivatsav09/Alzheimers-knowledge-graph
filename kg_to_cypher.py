@@ -15,6 +15,8 @@ mentions and provenance and is too large and too fine-grained for it.)
     python kg_to_cypher.py --facts kg_release/<d>_v1/<d>_kg.facts.csv --output <d>_kg.cypher
     python kg_to_cypher.py --facts ... --min-papers 2          # only the facts asserted as edges (2+ papers)
     cypher-shell -u neo4j -p <password> -f <d>_kg.cypher        # Neo4j 5; MERGE makes re-imports idempotent
+    python kg_to_cypher.py --facts ... --neo4j-http http://localhost:7474 --neo4j-password <pw>      # big graphs
+    python kg_to_cypher.py --facts ... --arcadedb-http http://localhost:2480 --arcadedb-password <pw> # ArcadeDB
 """
 
 from __future__ import annotations
@@ -89,6 +91,52 @@ def load_http(args: argparse.Namespace, schema_ops: list[str], ops: list[tuple[s
     send(link)
 
 
+# ArcadeDB (open source, Apache 2.0) runs the same Cypher; its indexes are declared in ArcadeDB SQL.
+ARCADEDB_SCHEMA = [
+    "CREATE VERTEX TYPE Concept IF NOT EXISTS",
+    "CREATE VERTEX TYPE EntityType IF NOT EXISTS",
+    "CREATE PROPERTY Concept.iri IF NOT EXISTS STRING",
+    "CREATE PROPERTY Concept.dbId IF NOT EXISTS STRING",
+    "CREATE PROPERTY EntityType.name IF NOT EXISTS STRING",
+    "CREATE INDEX IF NOT EXISTS ON Concept (iri) UNIQUE",
+    "CREATE INDEX IF NOT EXISTS ON Concept (dbId) NOTUNIQUE",
+    "CREATE INDEX IF NOT EXISTS ON EntityType (name) UNIQUE",
+]
+
+
+def load_arcadedb(args: argparse.Namespace, ops: list[tuple[str, list]], link: str) -> None:
+    """Load into ArcadeDB over its HTTP API: SQL for the schema, then the same parameterised Cypher."""
+    import base64
+    import time
+    import urllib.error
+    import urllib.request
+    base = args.arcadedb_http.rstrip("/") + "/api/v1"
+    auth = base64.b64encode(f"{args.arcadedb_user}:{args.arcadedb_password}".encode()).decode()
+    headers = {"Content-Type": "application/json", "Authorization": "Basic " + auth}
+
+    def post(url: str, body: dict) -> dict:
+        request = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=600) as response:
+                return json.loads(response.read() or b"{}")
+        except urllib.error.HTTPError as error:
+            raise RuntimeError(error.read().decode(errors="replace")[:500]) from None
+
+    exists = urllib.request.Request(f"{base}/exists/{args.arcadedb_database}", headers=headers)
+    with urllib.request.urlopen(exists, timeout=60) as response:
+        if not json.loads(response.read()).get("result"):
+            post(f"{base}/server", {"command": f"create database {args.arcadedb_database}"})
+    command = f"{base}/command/{args.arcadedb_database}"
+    for statement in ARCADEDB_SCHEMA:
+        post(command, {"language": "sql", "command": statement})
+    start = time.time()
+    for number, (query, rows) in enumerate(ops, 1):
+        post(command, {"language": "opencypher", "command": query, "params": {"rows": rows}})
+        if number % 100 == 0 or number == len(ops):
+            print(f"  {number}/{len(ops)} batches, {time.time() - start:.0f}s", flush=True)
+    post(command, {"language": "opencypher", "command": link})
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--facts", type=Path, required=True, help="<kg>.facts.csv from relations_to_ttl.py")
@@ -98,14 +146,18 @@ def main() -> None:
     parser.add_argument("--neo4j-user", default="neo4j")
     parser.add_argument("--neo4j-password", default="")
     parser.add_argument("--neo4j-database", default="neo4j")
+    parser.add_argument("--arcadedb-http", help="load directly into ArcadeDB instead, e.g. http://localhost:2480")
+    parser.add_argument("--arcadedb-user", default="root")
+    parser.add_argument("--arcadedb-password", default="")
+    parser.add_argument("--arcadedb-database", default="kg")
     parser.add_argument("--min-papers", type=int, default=1, help="keep facts supported by at least N papers")
     parser.add_argument("--no-evidence", action="store_true", help="leave out the evidence sentence (smaller file)")
     parser.add_argument("--batch-size", type=int, default=1000, help="rows per UNWIND statement")
     parser.add_argument("--no-constraint", action="store_true",
                         help="skip the Neo4j uniqueness constraint (for Apache AGE / ArcadeDB)")
     args = parser.parse_args()
-    if not args.output and not args.neo4j_http:
-        parser.error("give --output and/or --neo4j-http")
+    if not (args.output or args.neo4j_http or args.arcadedb_http):
+        parser.error("give --output, --neo4j-http and/or --arcadedb-http")
 
     csv.field_size_limit(10 ** 8)
     types: dict[str, Counter] = defaultdict(Counter)
@@ -164,6 +216,8 @@ def main() -> None:
                       + link + ";\n")
     if args.neo4j_http:
         load_http(args, schema_ops, ops, link)
+    if args.arcadedb_http:
+        load_arcadedb(args, ops, link)
 
     summary = {"facts_csv": str(args.facts), "output": str(args.output), "min_papers": args.min_papers,
                "concepts": sum(len(v) for v in by_type.values()),

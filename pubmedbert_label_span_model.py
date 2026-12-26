@@ -82,6 +82,9 @@ class TokenWindow:
     positives: list[tuple[int, int, int, float]]
     ignore_spans: set[tuple[int, int]] = field(default_factory=set)
     weight: float = 1.0
+    # Correction records label only some spans: then only these (plus positives) are negatives.
+    labelled_only: bool = False
+    negative_spans: set[tuple[int, int]] = field(default_factory=set)
 
 
 def tokenize_records(
@@ -147,6 +150,17 @@ def tokenize_records(
                     ignore_token_spans.add(token_span)
             ignore_token_spans.update(unaligned_overlaps)
             stats["ignore_spans"] = stats.get("ignore_spans", 0) + len(ignore_token_spans)
+            labelled_only = bool(record.get("labelled_spans_only"))
+            negative_token_spans: set[tuple[int, int]] = set()
+            for negative in record.get("negative_spans") or []:
+                token_span = char_entity_to_token_span(
+                    offsets, int(negative["start_char"]), int(negative["end_char"])
+                )
+                if token_span is not None:
+                    negative_token_spans.add(token_span)
+            if labelled_only and not positives and not negative_token_spans:
+                stats["labelled_only_windows_without_spans"] = stats.get("labelled_only_windows_without_spans", 0) + 1
+                continue
             windows.append(
                 TokenWindow(
                     document_id=str(record["document_id"]),
@@ -158,6 +172,8 @@ def tokenize_records(
                     positives=positives,
                     ignore_spans=ignore_token_spans,
                     weight=float(record.get("sample_weight", 1.0)),
+                    labelled_only=labelled_only,
+                    negative_spans=negative_token_spans,
                 )
             )
             stats["windows"] += 1
@@ -212,6 +228,30 @@ def build_training_candidates(
     for start, end, label_index, score in window.positives:
         positive_by_span.setdefault((start, end), []).append((label_index, score))
     positive_spans = list(positive_by_span)
+    if window.labelled_only:
+        candidate_set = set(all_candidates)
+        negatives = sorted(s for s in window.negative_spans if s in candidate_set and s not in positive_by_span)
+        # Reviewers confirmed the exact boundaries, so other spans over the same mention are wrong:
+        # spans that cross a positive, contain it, or drop its first words ("cognitive complaints"
+        # inside "subjective cognitive complaints"). Other inner spans may be nested entities
+        # ("Aβ" in "Aβ PET"), so they stay unlabelled.
+        def wrong_boundary(span: tuple[int, int], positive: tuple[int, int]) -> bool:
+            (s, e), (ps, pe) = span, positive
+            if span == positive or e < ps or s > pe:
+                return False
+            inside = ps <= s and e <= pe
+            return not inside or (e == pe and s > ps)
+        explicit = set(negatives)
+        boundary = [
+            span for span in all_candidates
+            if span not in positive_by_span and span not in explicit
+            and any(wrong_boundary(span, positive) for positive in positive_spans)
+        ]
+        limit = len(positive_spans) * negative_ratio
+        if len(boundary) > limit:
+            order = torch.randperm(len(boundary), generator=generator)[:limit]
+            boundary = [boundary[int(index)] for index in sorted(order.tolist())]
+        return [*positive_spans, *negatives, *boundary], positive_by_span
     # Uncertain teacher spans are neither positives nor negatives.
     negative_spans = [
         span

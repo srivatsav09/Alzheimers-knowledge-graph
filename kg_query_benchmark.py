@@ -166,6 +166,15 @@ def run_cypher(base: str, auth: str, query: str) -> list[tuple]:
     return [tuple(norm(v) for v in row["row"]) for row in data["results"][0]["data"]]
 
 
+def run_arcadedb(base: str, auth: str, database: str, query: str) -> list[tuple]:
+    """ArcadeDB runs the same Cypher as Neo4j (language opencypher over its HTTP command API)."""
+    data = post(base.rstrip("/") + f"/api/v1/command/{database}",
+                json.dumps({"language": "opencypher", "command": query, "limit": -1}).encode(),
+                {"Content-Type": "application/json", "Accept": "application/json", "Authorization": "Basic " + auth})
+    rows = data.get("result") or []
+    return [tuple(norm(v) for v in row.values()) for row in rows]
+
+
 def norm(value: Any) -> str:
     """Compare values across stores: numbers rounded, everything as a string."""
     if value is None:
@@ -193,6 +202,7 @@ def timed(fn, repeats: int, warmup: int) -> dict[str, float]:
 
 def cmd_run(args: argparse.Namespace) -> None:
     auth = base64.b64encode(f"{args.neo4j_user}:{args.neo4j_password}".encode()).decode()
+    arcade_auth = base64.b64encode(f"{args.arcadedb_user}:{args.arcadedb_password}".encode()).decode()
     results = []
     for q in QUERIES:
         sparql_rows = run_sparql(args.sparql, q["sparql"])
@@ -208,6 +218,16 @@ def cmd_run(args: argparse.Namespace) -> None:
             entry["sparql"] = timed(lambda: run_sparql(args.sparql, q["sparql"]), args.repeats, args.warmup)
             entry["cypher"] = timed(lambda: run_cypher(args.neo4j, auth, q["cypher"]), args.repeats, args.warmup)
             entry["speedup_cypher_vs_sparql"] = round(entry["sparql"]["median_ms"] / max(entry["cypher"]["median_ms"], 1e-6), 2)
+        if args.arcadedb:
+            arcade = lambda: run_arcadedb(args.arcadedb, arcade_auth, args.arcadedb_database, q["cypher"])
+            arcade_rows = arcade()
+            entry["arcadedb_same_results"] = sorted(arcade_rows) == sorted(cypher_rows)
+            if entry["arcadedb_same_results"]:
+                entry["arcadedb"] = timed(arcade, args.repeats, args.warmup)
+            else:
+                entry["arcadedb_rows"] = len(arcade_rows)
+                entry["arcadedb_examples"] = {"only_arcadedb": sorted(set(arcade_rows) - set(cypher_rows))[:3],
+                                              "only_neo4j": sorted(set(cypher_rows) - set(arcade_rows))[:3]}
         results.append(entry)
         print(json.dumps(entry), flush=True)
     if args.output:
@@ -226,6 +246,10 @@ def main() -> None:
     r.add_argument("--neo4j", required=True, help="Neo4j HTTP base URL, e.g. http://localhost:7474")
     r.add_argument("--neo4j-user", default="neo4j")
     r.add_argument("--neo4j-password", required=True)
+    r.add_argument("--arcadedb", help="optional ArcadeDB base URL, e.g. http://localhost:2480 (runs the Cypher queries)")
+    r.add_argument("--arcadedb-user", default="root")
+    r.add_argument("--arcadedb-password", default="")
+    r.add_argument("--arcadedb-database", default="kg")
     r.add_argument("--repeats", type=int, default=20)
     r.add_argument("--warmup", type=int, default=3)
     r.add_argument("--output", type=Path)

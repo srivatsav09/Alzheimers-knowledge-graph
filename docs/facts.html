@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fact explorer · Alzheimer's knowledge graph</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="index.html">Alzheimer's Knowledge Graph</a>
+  <nav><a href="index.html">Project</a><a href="facts.html" class="here">Fact explorer</a><a href="ontology.html">Ontology</a></nav>
+</header>
+
+<main class="wrap">
+  <h1>Fact explorer</h1>
+  <p class="lede">Search a gene, drug, disease or biomarker to see what the graph says about it. These are the
+    <span id="nfacts">21,629</span> facts that at least two papers support, extracted from 4,783 Alzheimer's papers
+    published in 2021. Each fact shows the sentence it was taken from. The facts were extracted automatically, and in a
+    judged sample about 61% of all statements and 73% of high-confidence ones were correct, so check the evidence.</p>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="Try APOE, donepezil, tau, microglia…" autocomplete="off" aria-label="Search a concept">
+    <ul id="suggest" role="listbox" hidden></ul>
+  </div>
+  <div id="popular" class="chips" aria-label="Most connected concepts"></div>
+
+  <section id="result" hidden>
+    <div class="concept-head">
+      <h2 id="cname"></h2>
+      <span id="ctype" class="badge"></span>
+      <a id="clink" target="_blank" rel="noopener" hidden>database entry ↗</a>
+    </div>
+    <p id="csummary" class="muted"></p>
+    <div class="graph-card"><svg id="graph" viewBox="0 0 760 460" role="img" aria-label="Neighbourhood graph"></svg>
+      <p class="muted small">The strongest connections. Line width shows the number of supporting papers. Click a node to open it.</p></div>
+    <div class="table-tools">
+      <label>Relation <select id="rel"><option value="">all</option></select></label>
+      <span id="count" class="muted"></span>
+    </div>
+    <table class="facts">
+      <thead><tr><th>Fact</th><th class="num">Papers</th><th>Evidence (one supporting sentence)</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button id="more" class="ghost" hidden>Show more</button>
+  </section>
+  <p id="status" class="muted">Loading the graph…</p>
+</main>
+
+<footer class="foot wrap">Built from the v2 graph release. Facts link to MeSH, NCBI Gene or OMIM where the concept has an identifier.
+  <a href="https://github.com/srivatsav09/alzheimers-knowledge-graph">Source on GitHub</a></footer>
+
+<script>
+const TYPE_COLORS = {
+  DISEASE_DISORDER: "#c0392b", SIGN_SYMPTOM: "#e67e22", COGNITIVE_BEHAVIORAL: "#d4a017", ANATOMY_CELL: "#16a085",
+  GENE_PROTEIN_CHEMICAL: "#2471a3", BIOMARKER_PATHOLOGY: "#8e44ad", DRUG: "#27ae60", TREATMENT_INTERVENTION: "#1e8449",
+  DIAGNOSTIC_ASSESSMENT: "#5d6d7e", RISK_FACTOR: "#a04000"
+};
+const pretty = s => s.toLowerCase().replace(/_/g, " ");
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+let C = [], P = [], F = [], byConcept = [], current = null, shown = 0, filtered = [];
+
+fetch("data/facts.json").then(r => r.json()).then(data => {
+  C = data.concepts; P = data.predicates; F = data.facts;
+  byConcept = C.map(() => []);
+  F.forEach((f, i) => { byConcept[f[0]].push(i); byConcept[f[2]].push(i); });
+  document.getElementById("nfacts").textContent = F.length.toLocaleString();
+  document.getElementById("status").hidden = true;
+  const popular = C.map((c, i) => i).sort((a, b) => byConcept[b].length - byConcept[a].length)
+    .filter(i => !/^(alzheimer disease|dementia)$/i.test(C[i][0])).slice(0, 14);
+  const box = document.getElementById("popular");
+  box.append(el("span", "muted small", "Most connected: "));
+  popular.forEach(i => { const b = el("button", "chip", C[i][0]); b.onclick = () => open(i); box.append(b); });
+  const fromHash = decodeURIComponent(location.hash.replace(/^#/, ""));
+  const start = fromHash ? findExact(fromHash) : findExact("APOE");
+  if (start >= 0) open(start, false);
+}).catch(() => { document.getElementById("status").textContent = "Could not load data/facts.json."; });
+
+function findExact(name) {
+  const n = name.toLowerCase();
+  let best = -1;
+  C.forEach((c, i) => { if (c[0].toLowerCase() === n && (best < 0 || byConcept[i].length > byConcept[best].length)) best = i; });
+  return best;
+}
+
+// ---------- search with suggestions
+const q = document.getElementById("q"), sug = document.getElementById("suggest");
+let active = -1, options = [];
+q.addEventListener("input", () => {
+  const n = q.value.trim().toLowerCase();
+  if (n.length < 2) { sug.hidden = true; return; }
+  options = C.map((c, i) => i).filter(i => C[i][0].toLowerCase().includes(n))
+    .sort((a, b) => (C[b][0].toLowerCase().startsWith(n) - C[a][0].toLowerCase().startsWith(n)) || byConcept[b].length - byConcept[a].length)
+    .slice(0, 10);
+  sug.replaceChildren(...options.map((i, k) => {
+    const li = el("li"); li.setAttribute("role", "option");
+    li.append(el("span", null, C[i][0]), el("span", "muted small", ` ${pretty(C[i][1])} · ${byConcept[i].length} facts`));
+    li.onmousedown = e => { e.preventDefault(); pick(i); };
+    return li;
+  }));
+  active = -1; sug.hidden = options.length === 0;
+});
+q.addEventListener("keydown", e => {
+  if (sug.hidden) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+    [...sug.children].forEach((li, k) => li.classList.toggle("on", k === active));
+  } else if (e.key === "Enter") { e.preventDefault(); pick(options[Math.max(active, 0)]); }
+  else if (e.key === "Escape") sug.hidden = true;
+});
+q.addEventListener("blur", () => setTimeout(() => sug.hidden = true, 100));
+function pick(i) { if (i == null) return; sug.hidden = true; q.value = ""; open(i); }
+
+// ---------- one concept
+function open(i, push = true) {
+  current = i;
+  const [label, type, link] = C[i];
+  if (push) history.replaceState(null, "", "#" + encodeURIComponent(label));
+  document.getElementById("result").hidden = false;
+  document.getElementById("cname").textContent = label;
+  const badge = document.getElementById("ctype");
+  badge.textContent = pretty(type); badge.style.background = TYPE_COLORS[type] || "#566573";
+  const a = document.getElementById("clink"); a.hidden = !link; if (link) a.href = link;
+  const facts = byConcept[i];
+  const papers = facts.reduce((s, k) => s + F[k][3], 0);
+  document.getElementById("csummary").textContent =
+    `${facts.length} facts in the graph, with ${papers.toLocaleString()} supporting paper mentions in total.`;
+  const rel = document.getElementById("rel");
+  const used = [...new Set(facts.map(k => F[k][1]))];
+  rel.replaceChildren(el("option", null, "all"), ...used.map(p => { const o = el("option", null, P[p].replace(/_/g, " ")); o.value = p; return o; }));
+  rel.firstChild.value = "";
+  rel.onchange = () => fill();
+  drawGraph(i, facts);
+  fill();
+  if (push) window.scrollTo({ top: document.getElementById("result").offsetTop - 70, behavior: "smooth" });
+}
+
+function fill() {
+  const p = document.getElementById("rel").value;
+  filtered = byConcept[current].filter(k => p === "" || F[k][1] === +p);
+  shown = 0;
+  document.getElementById("rows").replaceChildren();
+  more();
+}
+document.getElementById("more").onclick = more;
+
+function more() {
+  const body = document.getElementById("rows");
+  filtered.slice(shown, shown + 40).forEach(k => {
+    const [s, p, o, papers, conf, ev] = F[k];
+    const tr = el("tr");
+    const fact = el("td", "fact");
+    fact.append(conceptLink(s), el("span", "pred", " " + P[p].replace(/_/g, " ") + " "), conceptLink(o));
+    tr.append(fact, el("td", "num", papers), el("td", "ev", ev));
+    body.append(tr);
+  });
+  shown = Math.min(filtered.length, shown + 40);
+  document.getElementById("count").textContent = `${filtered.length} facts, sorted by number of papers`;
+  document.getElementById("more").hidden = shown >= filtered.length;
+}
+
+function conceptLink(i) {
+  if (i === current) return el("strong", null, C[i][0]);
+  const b = el("button", "linklike", C[i][0]); b.onclick = () => open(i); return b;
+}
+
+// ---------- radial neighbourhood graph (SVG)
+function drawGraph(center, facts) {
+  const svg = document.getElementById("graph"), NS = "http://www.w3.org/2000/svg";
+  svg.replaceChildren();
+  const seen = new Map();
+  for (const k of facts) {               // facts are sorted by papers already
+    const other = F[k][0] === center ? F[k][2] : F[k][0];
+    if (other === center) continue;
+    if (!seen.has(other)) seen.set(other, k);
+    if (seen.size === 14) break;
+  }
+  const items = [...seen.entries()];
+  const max = Math.max(1, ...items.map(([, k]) => F[k][3]));
+  const cx = 380, cy = 230, R = 175;
+  const mk = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); parent.append(e); return e; };
+  items.forEach(([node, k], n) => {
+    const ang = -Math.PI / 2 + (2 * Math.PI * n) / items.length;
+    const x = cx + R * Math.cos(ang) * 1.45, y = cy + R * Math.sin(ang);
+    const [s, p, o, papers] = F[k];
+    mk("line", { x1: cx, y1: cy, x2: x, y2: y, stroke: "#b3b9c2", "stroke-width": 1 + 5 * Math.sqrt(papers / max) });
+    const t = mk("text", { x: (cx + x) / 2, y: (cy + y) / 2 - 4, class: "elabel", "text-anchor": "middle" });
+    t.textContent = (s === center ? "" : "← ") + P[p].replace(/_/g, " ") + (s === center ? " →" : "");
+    const g = mk("g", { class: "node", tabindex: 0 });
+    mk("circle", { cx: x, cy: y, r: 9, fill: TYPE_COLORS[C[node][1]] || "#566573" }, g);
+    const lab = mk("text", { x, y: y + (y >= cy ? 24 : -15), "text-anchor": "middle", class: "nlabel" }, g);
+    lab.textContent = C[node][0].length > 28 ? C[node][0].slice(0, 27) + "…" : C[node][0];
+    const tip = mk("title", {}, g); tip.textContent = `${C[node][0]} (${pretty(C[node][1])}), ${papers} papers`;
+    g.addEventListener("click", () => open(node));
+    g.addEventListener("keydown", e => { if (e.key === "Enter") open(node); });
+  });
+  mk("circle", { cx, cy, r: 16, fill: TYPE_COLORS[C[center][1]] || "#566573", stroke: "#fff", "stroke-width": 3 });
+  const ct = mk("text", { x: cx, y: cy + 36, "text-anchor": "middle", class: "nlabel center" });
+  ct.textContent = C[center][0];
+}
+</script>
+</body>
+</html>

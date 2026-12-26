@@ -7,7 +7,7 @@ relations → linking → RDF knowledge graph.
   Always start with `python new_disease_pipeline.py check <config>`. It detects whether the papers
   are Docling JSON or Markdown, so don't decide the format yourself.
 - **Why it is designed this way:** [PIPELINE_OVERVIEW.md](PIPELINE_OVERVIEW.md).
-- **Per-script details:** [README.md](README.md).
+- **Per-script details:** [SCRIPTS.md](SCRIPTS.md).
 
 Hard rules:
 1. Never tune on, or repeatedly score, a test split.

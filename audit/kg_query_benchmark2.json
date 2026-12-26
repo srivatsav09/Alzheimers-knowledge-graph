@@ -1,0 +1,125 @@
+{
+  "repeats": 20,
+  "warmup": 3,
+  "results": [
+    {
+      "query": "Q1 lookup by ID",
+      "what": "find Alzheimer's disease by its MeSH ID",
+      "rows": 1,
+      "same_results": true,
+      "sparql": {
+        "median_ms": 15.59,
+        "p95_ms": 29.51,
+        "min_ms": 4.35
+      },
+      "cypher": {
+        "median_ms": 14.18,
+        "p95_ms": 22.61,
+        "min_ms": 10.55
+      },
+      "speedup_cypher_vs_sparql": 1.1
+    },
+    {
+      "query": "Q2 one-hop neighbours",
+      "what": "every fact touching Alzheimer's with 5+ papers (both directions)",
+      "rows": 1111,
+      "same_results": true,
+      "sparql": {
+        "median_ms": 373.67,
+        "p95_ms": 444.77,
+        "min_ms": 320.49
+      },
+      "cypher": {
+        "median_ms": 64.03,
+        "p95_ms": 91.84,
+        "min_ms": 36.52
+      },
+      "speedup_cypher_vs_sparql": 5.84
+    },
+    {
+      "query": "Q3 top-k by relation",
+      "what": "the 20 best-supported treatments of Alzheimer's",
+      "rows": 20,
+      "same_results": true,
+      "sparql": {
+        "median_ms": 249.09,
+        "p95_ms": 423.91,
+        "min_ms": 222.24
+      },
+      "cypher": {
+        "median_ms": 28.05,
+        "p95_ms": 35.12,
+        "min_ms": 18.09
+      },
+      "speedup_cypher_vs_sparql": 8.88
+    },
+    {
+      "query": "Q4 two-hop pattern",
+      "what": "things that interact with a risk factor of Alzheimer's",
+      "rows": 6926,
+      "same_results": true,
+      "sparql": {
+        "median_ms": 1243.82,
+        "p95_ms": 1556.39,
+        "min_ms": 1115.38
+      },
+      "cypher": {
+        "median_ms": 145.39,
+        "p95_ms": 201.36,
+        "min_ms": 110.34
+      },
+      "speedup_cypher_vs_sparql": 8.56
+    },
+    {
+      "query": "Q5 aggregation",
+      "what": "number of facts per relation over the whole graph",
+      "rows": 11,
+      "same_results": true,
+      "sparql": {
+        "median_ms": 645.72,
+        "p95_ms": 736.1,
+        "min_ms": 565.99
+      },
+      "cypher": {
+        "median_ms": 143.1,
+        "p95_ms": 265.27,
+        "min_ms": 120.62
+      },
+      "speedup_cypher_vs_sparql": 4.51
+    },
+    {
+      "query": "Q6 text search",
+      "what": "concepts whose name contains 'amyloid'",
+      "rows": 1313,
+      "same_results": true,
+      "sparql": {
+        "median_ms": 223.24,
+        "p95_ms": 272.95,
+        "min_ms": 196.52
+      },
+      "cypher": {
+        "median_ms": 115.1,
+        "p95_ms": 165.69,
+        "min_ms": 93.67
+      },
+      "speedup_cypher_vs_sparql": 1.94
+    },
+    {
+      "query": "Q7 two-hop reach",
+      "what": "concepts within two edges of APOE (edges = facts with 2+ papers, any direction)",
+      "rows": 1,
+      "same_results": true,
+      "sparql": {
+        "median_ms": 1846.97,
+        "p95_ms": 2064.56,
+        "min_ms": 1670.8
+      },
+      "cypher": {
+        "median_ms": 245.23,
+        "p95_ms": 365.92,
+        "min_ms": 201.94
+      },
+      "speedup_cypher_vs_sparql": 7.53
+    }
+  ]
+}

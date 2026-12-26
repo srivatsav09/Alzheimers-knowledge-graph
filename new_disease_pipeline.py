@@ -170,9 +170,9 @@ def plan_stages(c: dict[str, Any]) -> list[tuple[str, str, list[str]]]:
     fmt = c["input_format"]
     return [
         ("0", "Set up the work folder (on Quartz, from the repository root)", [
-            f"mkdir -p {c['work_dir']} && cp code/NER/concept_pipeline/*.py code/NER/concept_pipeline/*.slurm "
-            f"code/NER/concept_pipeline/*.json code/NER/concept_pipeline/*.md {c['work_dir']}/ "
-            f"&& cp -r code/NER/concept_pipeline/disease_configs {c['work_dir']}/",
+            f"mkdir -p {c['work_dir']} && cp *.py *.slurm "
+            f"*.json *.md {c['work_dir']}/ "
+            f"&& cp -r disease_configs {c['work_dir']}/",
             f"cp {c['glossary']} {c['work_dir']}/{d}_glossary.json",
             f"cd {c['work_dir']}",
             f"python paragraph_sources.py {c['papers_dir']} --show-paragraphs 5   # confirm the format + clean paragraphs",

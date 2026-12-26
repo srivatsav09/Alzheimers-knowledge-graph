@@ -273,6 +273,8 @@ REPOSITORY = HERE.parents[2]
 class ConceptPipelineTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        if not (REPOSITORY / "code" / "NER" / "Alzheimers.json").exists():
+            raise unittest.SkipTest("glossary code/NER/Alzheimers.json not available (it lives in the course repository)")
         cls.registry = build_registry(
             argparse.Namespace(
                 glossary=REPOSITORY / "code" / "NER" / "Alzheimers.json",
@@ -1304,6 +1306,74 @@ class PubMedBertStudentTests(unittest.TestCase):
         self.assertEqual(windows[0].positives, [(1, 1, 0, 1.0)])
         self.assertIn((2, 2), windows[0].ignore_spans)
 
+    def test_correction_record_teaches_only_its_labelled_spans(self) -> None:
+        import torch
+        from pubmedbert_label_span_model import tokenize_records
+
+        class FakeTokenizer:
+            def __call__(self, text, **_: object) -> dict:
+                return {"input_ids": [[0, 1, 2, 3, 4]], "attention_mask": [[1] * 5],
+                        "offset_mapping": [[(0, 0), (0, 4), (5, 8), (9, 12), (0, 0)]]}
+
+        # "APOE and tau": reviewers said "and tau" is not an entity, nothing about APOE.
+        record = {"document_id": "PMC1", "paragraph_id": "p1#n0001", "text": "APOE and tau", "entities": [],
+                  "negative_spans": [{"start_char": 5, "end_char": 12}], "labelled_spans_only": True}
+        windows, _ = tokenize_records([record], tokenizer=FakeTokenizer(), label_to_index={"GENE": 0},
+                                      max_length=16, stride=0)
+        candidates, positives = build_training_candidates(
+            windows[0], max_span_tokens=3, negative_ratio=100, zero_positive_negatives=100,
+            generator=torch.Generator().manual_seed(0))
+        self.assertEqual((candidates, positives), ([(2, 3)], {}))
+        # A record with nothing alignable to learn from produces no window at all.
+        empty = {**record, "negative_spans": [{"start_char": 6, "end_char": 12}]}
+        self.assertEqual(tokenize_records([empty], tokenizer=FakeTokenizer(), label_to_index={"GENE": 0},
+                                          max_length=16, stride=0)[0], [])
+        # Reviewers confirmed "and tau" exactly: spans crossing it, containing it, or dropping its
+        # first word become negatives; "and" (a possible nested entity) and "APOE" stay unlabelled.
+        confirmed = {**record, "negative_spans": [],
+                     "entities": [{"start_char": 5, "end_char": 12, "broad_type": "GENE"}]}
+        windows, _ = tokenize_records([confirmed], tokenizer=FakeTokenizer(), label_to_index={"GENE": 0},
+                                      max_length=16, stride=0)
+        candidates, _ = build_training_candidates(
+            windows[0], max_span_tokens=3, negative_ratio=100, zero_positive_negatives=100,
+            generator=torch.Generator().manual_seed(0))
+        self.assertEqual(candidates, [(2, 3), (1, 2), (1, 3), (3, 3)])
+
+
+class NerCorrectionsTests(unittest.TestCase):
+    ITEM = {"sentence": {"start_char": 100, "text": "Plasma p-tau217 levels rose in AD."},
+            "span": {"start_char": 107, "end_char": 115, "text": "p-tau217", "broad_type": "GENE_PROTEIN_CHEMICAL"}}
+    TYPES = {"BIOMARKER_PATHOLOGY": "", "GENE_PROTEIN_CHEMICAL": ""}
+
+    def test_answers_become_sentence_offsets(self):
+        from ner_corrections import normalise
+        self.assertEqual(normalise({"label": "BIOMARKER_PATHOLOGY"}, self.ITEM, self.TYPES), ("BIOMARKER_PATHOLOGY", 7, 15))
+        self.assertEqual(normalise({"label": "not_entity"}, self.ITEM, self.TYPES), ("not_entity", 7, 15))
+        fixed = normalise({"label": "BIOMARKER_PATHOLOGY", "text": "Plasma p-tau217"}, self.ITEM, self.TYPES)
+        self.assertEqual(fixed, ("BIOMARKER_PATHOLOGY", 0, 15))
+        # Unknown type, or corrected text that is not in the sentence / does not overlap: unusable.
+        self.assertIsNone(normalise({"label": "DRUG"}, self.ITEM, self.TYPES))
+        self.assertIsNone(normalise({"label": "BIOMARKER_PATHOLOGY", "text": "plasma tau"}, self.ITEM, self.TYPES))
+        self.assertIsNone(normalise({"label": "DISEASE_DISORDER", "text": "AD"}, self.ITEM, {**self.TYPES, "DISEASE_DISORDER": ""}))
+
+    def test_holdout_split_is_per_paper_and_scored(self):
+        from ner_corrections import held_out_document, score_test
+        papers = [f"PMC{i}" for i in range(1000)]
+        share = sum(held_out_document(p, 0.2) for p in papers) / len(papers)
+        self.assertTrue(0.15 < share < 0.25)
+        self.assertEqual(held_out_document("pmc7", 0.2), held_out_document("PMC7", 0.2))
+        test = [{"paragraph_id": "a#n1", "verdict": "not an entity", "entities": [],
+                 "negative_spans": [{"start_char": 0, "end_char": 4}]},
+                {"paragraph_id": "b#n2", "verdict": "wrong boundaries",
+                 "entities": [{"start_char": 0, "end_char": 9, "broad_type": "DRUG"}],
+                 "negative_spans": [{"start_char": 5, "end_char": 9}]}]
+        predicted = {"a#n1": {"predictions": [{"start_char": 0, "end_char": 4, "broad_type": "DRUG"}]},
+                     "b#n2": {"predictions": [{"start_char": 0, "end_char": 9, "broad_type": "DRUG"}]}}
+        report = score_test(test, predicted)
+        self.assertEqual(report["not an entity"], {"items": 1, "wrong_span_still_predicted": 1.0})
+        self.assertEqual(report["wrong boundaries"],
+                         {"items": 1, "wrong_span_still_predicted": 0.0, "right_span_and_type_predicted": 1.0})
+
 
 # ======================================================================
 # From test_relation_student.py
@@ -1765,6 +1835,97 @@ class KgToCypherTests(unittest.TestCase):
             self.assertIn('evidence: "APOE \\"e4\\" raises AD risk."', text)
             self.assertIn("UNWIND [{name:", text)
 
+
+class RelationCorrectionsTests(unittest.TestCase):
+    def test_options_and_answers(self):
+        from relation_corrections import normalise, options
+        schema = json.loads(Path(__file__).with_name("relation_schema.json").read_text(encoding="utf-8"))
+        item = {"A": {"broad_type": "DISEASE_DISORDER"}, "B": {"broad_type": "DRUG"}}
+        self.assertIn("B treats A", options(schema, item["A"], item["B"]))
+        self.assertNotIn("A treats B", options(schema, item["A"], item["B"]))
+        self.assertEqual(normalise({"relation": "treats", "subject": "B"}, item, schema), ("treats", "B"))
+        self.assertIsNone(normalise({"relation": "treats", "subject": "A"}, item, schema))
+        # A symmetric relation means the same whichever side the reviewer names.
+        self.assertEqual(normalise({"relation": "associated_with", "subject": "B"}, item, schema),
+                         normalise({"relation": "associated_with", "subject": "A"}, item, schema))
+        self.assertEqual(normalise({"relation": "none"}, item, schema), ("none", ""))
+        # GPT sometimes swaps the fields: "B treats A" written as relation "B", subject "treats A".
+        self.assertEqual(normalise({"relation": "B", "subject": "treats A"}, item, schema), ("treats", "B"))
+        self.assertIsNone(normalise({"relation": "A", "subject": "treats B"}, item, schema))
+
+
+
+class SpacyPairRelationTests(unittest.TestCase):
+    def test_trigger_model_learns_repeated_triggers_and_respects_type_rules(self):
+        from types import SimpleNamespace
+
+        from spacy_pair_relations import TriggerModel
+
+        pair = lambda label, allowed: SimpleNamespace(label=label, allowed=allowed)
+        model = TriggerModel().fit([{"> treat"}, {"> treat"}, {"> once"}, {"> study"}],
+                                   [pair(1, [0, 1]), pair(1, [0, 1]), pair(1, [0, 1]), pair(0, [0, 1])])
+        self.assertEqual(set(model.table), {"> treat"})
+        allowed, forbidden = model.probabilities([{"> treat"}, {"> treat"}], [pair(None, [0, 1]), pair(None, [0, 2])], 3)
+        self.assertAlmostEqual(allowed[1], 2 / 3)
+        self.assertEqual(forbidden, [1.0, 0.0, 0.0])
+
+    def test_clause_without_subject_inherits_it_only_when_enabled(self):
+        import spacy
+        from spacy.tokens import Doc
+
+        from spacy_pair_relations import SteppedExtractor
+
+        words = ["plaques", "accumulate", "causing", "atrophy"]
+        doc = Doc(spacy.blank("en").vocab, words=words, heads=[1, 1, 1, 2], deps=["nsubj", "ROOT", "advcl", "dobj"],
+                  pos=["NOUN", "VERB", "VERB", "NOUN"], lemmas=["plaque", "accumulate", "cause", "atrophy"])
+        pairs = lambda clauses: [(s.text, p, o.text) for s, o, p, *_ in
+                                 SteppedExtractor({"predicates": {}}, False, clauses).candidates(doc)]
+        self.assertEqual(pairs(False), [])
+        self.assertEqual(pairs(True), [("plaques", "causes", "atrophy")])
+
+
+class VoteRelationTests(unittest.TestCase):
+    def test_vote_features_mark_agreement_and_relation(self):
+        from vote_relations import vote_features
+
+        labels = ["no_relation", "treats", "causes"]
+        agree = vote_features(0.9, [0.2, 0.7, 0.1], "treats", labels)
+        differ = vote_features(0.9, [0.2, 0.1, 0.7], "treats", labels)
+        self.assertEqual((agree[3], differ[3]), (1.0, 0.0))
+        self.assertGreater(agree[1], differ[1])
+        self.assertEqual(agree[2], differ[2])
+        self.assertEqual(agree[4:], [1.0, 0.0])
+
+
+class RelationLlmTests(unittest.TestCase):
+    def setUp(self):
+        self.schema = json.loads((Path(__file__).parent / "relation_schema.json").read_text(encoding="utf-8"))
+        self.sentence = {"text": "Donepezil treats AD.", "start_char": 10}
+        self.drug = {"entity_id": "E1", "start_char": 10, "end_char": 19, "broad_type": "DRUG"}
+        self.disease = {"entity_id": "E2", "start_char": 27, "end_char": 29, "broad_type": "DISEASE_DISORDER"}
+
+    def test_question_marks_both_entities_and_lists_every_option(self):
+        from finetune_relation_llm import LETTERS, example, option_of
+
+        answer = option_of(self.schema, "treats", "E1", self.drug, self.disease)
+        item = example(self.schema, self.sentence, self.drug, self.disease, answer)
+        self.assertIn("[X: Donepezil] treats [Y: AD].", item["prompt"])
+        self.assertEqual(item["options"][item["target"]], "A treats B")
+        self.assertIn(f"{LETTERS[item['target']]}. X treats Y", item["prompt"])
+        self.assertIsNone(example(self.schema, self.sentence, self.drug, self.disease, "B treats A"))
+
+    def test_symmetric_relation_has_one_option_whichever_way_it_is_stored(self):
+        from finetune_relation_llm import option_of
+
+        ways = {option_of(self.schema, "associated_with", i, self.drug, self.disease) for i in ("E1", "E2")}
+        self.assertEqual(ways, {"A associated_with B"})
+
+    def test_auc(self):
+        from finetune_relation_llm import auc
+
+        self.assertEqual(auc([0.9, 0.8, 0.1], [True, True, False]), 1.0)
+        self.assertEqual(auc([0.5, 0.5], [True, False]), 0.5)
+        self.assertIsNone(auc([0.5], [True]))
 
 
 if __name__ == "__main__":

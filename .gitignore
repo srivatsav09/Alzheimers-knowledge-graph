@@ -14,3 +14,6 @@ generated/relation_review_v1/*
 audit/v2_facts.csv
 audit/benchmarks_out/
 audit/ctd/
+
+__pycache__/
+*.pyc

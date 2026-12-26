@@ -178,6 +178,11 @@ class Extractor:
             governor = governor.head
         return ("negative" if negative else "positive"), ("hedged" if hedged else "asserted")
 
+    def subjects_of(self, verb, children, passive: bool) -> tuple[list, list]:
+        """(active subjects, passive subjects) of a verb. spacy_pair_relations.py overrides this to
+        give a clause without its own subject the subject of the clause it hangs on."""
+        return [c for c in children if c.dep_ in SUBJ], [c for c in children if c.dep_ in SUBJ_PASS]
+
     def candidates(self, doc):
         """Yield (subject head, object head, predicate, anchor, trigger)."""
         for verb in doc:
@@ -186,8 +191,7 @@ class Extractor:
             lemma = verb.lemma_.lower()
             children = list(verb.children)
             passive = any(c.dep_ in SUBJ_PASS or c.dep_ == "auxpass" for c in children)
-            subjects = [c for c in children if c.dep_ in SUBJ]
-            patients = [c for c in children if c.dep_ in SUBJ_PASS]
+            subjects, patients = self.subjects_of(verb, children, passive)
             objects = [c for c in children if c.dep_ in OBJ]
             preps = [c for c in children if c.dep_ in {"prep", "agent"}]
             agents = [p for c in children if c.dep_ == "agent" or (c.dep_ == "prep" and c.lower_ == "by")

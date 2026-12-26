@@ -4,7 +4,7 @@ Srivatsav's part of the biomedical IE→KG project. PMC papers on Alzheimer's di
 knowledge graph comes out. Two fine-tuned PubMedBERT models do the extraction: one finds entities, the
 other finds relations.
 
-This file explains **what** was built and **why**. For exact commands, see `README.md` (NER stages)
+This file explains **what** was built and **why**. For exact commands, see `SCRIPTS.md` (NER stages)
 and the docstrings of each script. **To build the graph for another disease** (retraining included,
 Docling JSON or Markdown input), follow [NEW_DISEASE_GUIDE.md](NEW_DISEASE_GUIDE.md).
 
@@ -43,8 +43,10 @@ On Quartz, `build_kg_release_quartz.slurm` runs everything up to the TTL in one 
 |---|---|
 | 14 **broad** types (disease, gene/protein/chemical, drug, biomarker/pathology, anatomy, …) | Many fine-grained glossary labels occur only once. Broad types give enough examples per class; the fine labels are kept in the concept registry. |
 | **Teacher:** GLiNER-BioMed, fine-tuned on the 130 train paragraphs | A strong biomedical NER model that can label thousands of paragraphs automatically. |
-| **Student:** PubMedBERT, label-conditioned span model | We need **our own** fine-tuned model. It is small and fast enough to process the corpus (230k paragraphs), it is pretrained on biomedical text, and it allows nested spans. |
-| Teacher scores → labels: ≥ 0.8 positive, 0.5–0.8 **ignored**, < 0.5 negative | Uncertain spans are not taught as "not an entity", so the student is not punished for spans that may be correct. |
+| **Student:** PubMedBERT, label-conditioned span model | We need **our own** fine-tuned model. It is small and fast enough to run over the whole corpus (207k paragraphs for the 2021 papers), it is pretrained on biomedical text, and it allows nested spans. |
+| Student training data: 4,456 paragraphs from 113 papers | 4,326 paragraphs from 100 papers labelled by the teacher, plus the 130 reference train paragraphs, which override the teacher. The student already beats its teacher on dev, so the limit is label quality rather than data size. |
+| Teacher scores → labels: ≥ 0.8 positive, with the teacher's score as a soft target (reference paragraphs 1.0); everything else is a negative | Only the teacher's confident answers are copied. The frozen v1 treats spans scored 0.5–0.8 as negatives. |
+| Tried: v2 ignores the 0.5–0.8 band and weights reference paragraphs 3× | So the student is not punished for spans that may be correct. It **tied** v1 on dev, so v1 stayed frozen. These are the current defaults of `prepare_pubmedbert_student_data.py` (`--ignore-teacher-score 0.5`, `--silver-weight 3`), so a new disease built with `new_disease_pipeline.py plan` gets the v2 settings. |
 | Decision threshold **0.8**, chosen on dev | It gave the best dev F1. The test set was used only once. |
 
 **Result:** test F1 **74.1** (dev 73.9). Strong on anatomy, genes and diseases; weak on signs/symptoms
@@ -170,7 +172,7 @@ agree with CTD more often.
 
 | What | Where |
 |---|---|
-| Code | `code/NER/concept_pipeline/` |
+| Code | this repository |
 | Quartz working directory | `/N/project/ontology_learning/L675/data/alzhe/alzheimers_ner_experiment/` |
 | Models | `models/alzheimers_pubmedbert_student_v1/model-last` (NER, threshold 0.8), `models/alzheimers_relation_student_v1_finetuned/model-best` (relations, threshold 0.4) |
 | KG release v0 | `kg_release/v0_year2021/` (TTL, facts.csv, oxigraph_store, README.md) |

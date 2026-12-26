@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alzheimer's Knowledge Graph · LLM-distilled biomedical extraction</title>
+<meta name="description" content="A pipeline that turns open-access Alzheimer's papers into a provenance-aware knowledge graph, using compact PubMedBERT models distilled from large language models.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="index.html">Alzheimer's Knowledge Graph</a>
+  <nav><a href="index.html" class="here">Project</a><a href="facts.html">Fact explorer</a><a href="ontology.html">Ontology</a></nav>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>From Alzheimer's papers to a knowledge graph you can check</h1>
+    <p class="lede">A pipeline that reads open-access Alzheimer's disease papers and builds a knowledge graph in which
+      every fact links back to the sentence it came from. Large language models create the training labels, and two
+      compact PubMedBERT models, fine-tuned on those labels, do the extraction at corpus scale.</p>
+    <div class="links">
+      <a class="btn" href="facts.html">Explore the facts</a>
+      <a class="btn ghost" href="ontology.html">Browse the ontology</a>
+      <a class="btn ghost" id="paper" href="paper.pdf" hidden>Read the paper (PDF)</a>
+      <a class="btn ghost" href="https://github.com/srivatsav09/alzheimers-knowledge-graph">Source code</a>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><b>4,783</b><span>papers (207K paragraphs) processed</span></div>
+    <div class="stat"><b>304K</b><span>facts, each with its evidence sentence</span></div>
+    <div class="stat"><b>74.1</b><span>entity F1 on held-out papers</span></div>
+    <div class="stat"><b>0.72</b><span>F1 zero-shot on NCBI-disease (GPT-4: 0.58)</span></div>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="flow">
+    <div class="step"><b>Papers</b><span>PMC full text converted to structured Markdown with section headings</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Entities</b><span>PubMedBERT span model, 14 types, trained on GLiNER-BioMed labels</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Relations</b><span>PURE-style classifier, 11 predicates, trained on Qwen2.5-32B labels</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Linking</b><span>PubTator 3.0, curated synonyms, MeSH and NCBI Gene</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Graph</b><span>RDF with provenance, an OWL ontology aligned to Biolink, and Neo4j / ArcadeDB exports</span></div>
+  </div>
+  <p>There were no expert annotations to train or test on. Instead, GPT and Claude labeled the same 200 paragraphs
+    independently, and written rules settled their disagreements, giving a reference set split by paper.
+    The large models only create labels. The extraction over the corpus runs on two fine-tuned models,
+    trained and run on H100 GPUs through Slurm.</p>
+
+  <h2>Results</h2>
+  <div class="two">
+    <div>
+      <h3>Extraction</h3>
+      <table>
+        <tr><th>Model</th><th class="num">F1</th></tr>
+        <tr><td>Entity teacher (GLiNER-BioMed), dev</td><td class="num">71.5</td></tr>
+        <tr><td>Entity student (PubMedBERT), test</td><td class="num"><b>74.1</b></td></tr>
+        <tr><td>Relation rules (spaCy dependency parse)</td><td class="num">0.06</td></tr>
+        <tr><td>Relation teacher (Qwen2.5-32B)</td><td class="num">0.39</td></tr>
+        <tr><td>Relation student, reference entities</td><td class="num"><b>0.42</b></td></tr>
+        <tr><td>Relation student, end to end</td><td class="num">0.32</td></tr>
+      </table>
+      <p class="muted small">GPT and Claude themselves agree at only 0.54 relation F1, which caps what any relation
+        score can show against this reference.</p>
+    </div>
+    <div>
+      <h3>The graph</h3>
+      <table>
+        <tr><th>Check</th><th class="num">Result</th></tr>
+        <tr><td>Random statements judged correct</td><td class="num">61%</td></tr>
+        <tr><td>High-confidence statements judged correct</td><td class="num">73%</td></tr>
+        <tr><td>Gene–disease facts (5+ papers) found in CTD</td><td class="num">69% <span class="muted small">(random pairs 45%)</span></td></tr>
+        <tr><td>Graph traversal, Cypher vs SPARQL</td><td class="num">2–12× faster</td></tr>
+        <tr><td>Relation questions answered by a RAG system with the graph</td><td class="num">85% <span class="muted small">(55% without)</span></td></tr>
+      </table>
+      <p class="muted small">The RAG system is a teammate's project that uses this graph. It was scored by an LLM judge, and its relation questions were generated from the same graph.</p>
+    </div>
+  </div>
+
+  <h2>Example: what the graph knows about APOE</h2>
+  <div class="two">
+    <figure><img src="img/kg_apoe.png" alt="Graph of APOE and its strongest connections: increases risk of Alzheimer disease and dementia, interacts with amyloid beta peptides, located in astrocytes, neurons and the brain.">
+      <figcaption>APOE's best-supported facts. The ε4 risk for Alzheimer's is backed by 324 papers.</figcaption></figure>
+    <div>
+      <p>The facts with the most support match established biology: the APOE ε4 allele as the major genetic risk
+        factor for Alzheimer's, binding to amyloid-β, TREM2 and the LDL receptor, and expression in astrocytes and
+        microglia. Every edge keeps the sentences it was extracted from.</p>
+      <p><a href="facts.html#APOE">Open APOE in the fact explorer →</a></p>
+    </div>
+  </div>
+
+  <h2>What I learned</h2>
+  <ul>
+    <li><b>Label quality mattered more than model changes.</b> Adding 112 carefully adjudicated training paragraphs
+      gave the largest gain. Threshold tuning, LLM self-checking and lower cutoffs did not help.</li>
+    <li><b>Small students can beat their teachers.</b> The entity student scored above GLiNER-BioMed, its teacher, on dev.</li>
+    <li><b>Errors compound, so measure on fresh data.</b> The sample used to find problems suggested 79% precision.
+      A fresh sample of the final graph gave 61%.</li>
+  </ul>
+
+  <h2>Built with</h2>
+  <p class="muted">Python, PyTorch, Hugging Face Transformers, PubMedBERT, GLiNER-BioMed, Qwen2.5-32B with vLLM, spaCy,
+    scikit-learn, PubTator 3.0, RDF/OWL/SKOS, Oxigraph (SPARQL), Neo4j and ArcadeDB (Cypher), and Slurm on IU's Quartz cluster.</p>
+</main>
+
+<footer class="foot wrap">Srivatsav Vijayaraghavan · Indiana University Bloomington ·
+  <a href="https://github.com/srivatsav09">github.com/srivatsav09</a></footer>
+<script>
+  fetch("paper.pdf", { method: "HEAD" }).then(r => { if (r.ok) document.getElementById("paper").hidden = false; }).catch(() => {});
+</script>
+</body>
+</html>

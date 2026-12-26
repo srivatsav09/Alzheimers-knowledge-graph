@@ -126,6 +126,12 @@ def main() -> None:
             window.positives = kept
     for example in too_wide_examples:
         print(f"WARNING dropped over-long entity {example}", file=sys.stderr, flush=True)
+    # A correction window whose only span was too wide has nothing left to learn from.
+    train_windows = [
+        w for w in train_windows
+        if not w.labelled_only or w.positives
+        or any(end - start + 1 <= args.max_span_tokens for start, end in w.negative_spans)
+    ]
 
     Model = create_model_class()
     model = Model(
