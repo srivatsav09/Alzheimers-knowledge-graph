@@ -4,9 +4,9 @@ A pipeline that reads open-access Alzheimer's disease papers and builds a **know
 links back to its evidence sentence**. Large language models create the training labels, and two compact
 PubMedBERT models fine-tuned on those labels do the extraction at corpus scale.
 
-**Live site:** https://srivatsav09.github.io/alzheimers-knowledge-graph/ ·
-[Fact explorer](https://srivatsav09.github.io/alzheimers-knowledge-graph/facts.html) ·
-[Ontology](https://srivatsav09.github.io/alzheimers-knowledge-graph/ontology.html)
+**Live site:** https://srivatsav09.github.io/Alzheimers-knowledge-graph/ ·
+[Fact explorer](https://srivatsav09.github.io/Alzheimers-knowledge-graph/facts.html) ·
+[Ontology](https://srivatsav09.github.io/Alzheimers-knowledge-graph/ontology.html)
 
 ```
 PMC papers ─► Markdown ─► entity model ─► relation model ─► concept linking ─► RDF + OWL ─► SPARQL / Cypher
@@ -60,3 +60,7 @@ Python, PyTorch, Hugging Face Transformers, PubMedBERT, GLiNER-BioMed, Qwen2.5-3
 PubTator 3.0, rdflib, RDF/OWL/SKOS, Oxigraph, Neo4j, ArcadeDB and Slurm.
 
 This began as a project for a graduate course at Indiana University Bloomington.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
